@@ -4,6 +4,8 @@ Client-side sandstorm prototype for Vanilla Finest, Minecraft Java 26.4.1.
 This build compares two ways of computing dust motion against the same terrain.
 Dust starts **off**. Everything is local to the client and resets on restart.
 
+See the [project roadmap](ROADMAP.md) for AsyncParticles compatibility, next tests and proposed effects.
+
 ## Try it
 
 Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Put the Atmosphere jar in the profile's mods folder.

@@ -33,6 +33,75 @@ Run `java Build.java` for the CPU fixture. It checks mask layout, collisions, fr
 
 The optional `tools/CheckGpu.java` test uses OpenGL transform feedback. Compile it after the main build with `build/classes`, `build/tests`, LWJGL core, GLFW and OpenGL 3.4.1 on the classpath. Run `vf.atmosphere.CheckGpu` with those dependencies, its output directory and platform native jars. On macOS use the JVM first-thread flag. It adapts the built-in vertex indices to desktop GL naming and exposes two additional outputs from the original shader. It compared 322,601 endpoint pairs and opacity values to hybrid results exactly on the RTX 5090, including changes to grid origin and obstacles.
 
+## Creative compatibility smoke test
+
+The separate Creative test instance ran at 3840 × 2160 on Vulkan and the RTX 5090. It included 143 enabled profile jars and one test probe. Fabric reported 281 loaded mods, including nested components. The pack's memory check stopped the first launch at 7 GB. The copy completed the script and shut down with a 12 GB heap. This records the successful test setup, not a minimum memory requirement for Atmosphere.
+
+The test used the same Atmosphere jar as the installed 26.4.1 Creative test profile. The SHA-256 was `ad1ab27cc6eb534a3c72cd45b850ff56e260e011f89161a405a7b0c0b088b67b`.
+
+The setup included AsyncParticles 26.4.2.0 in SPLIT mode, GPU acceleration, async weather and light caching enabled, and a particle limit of 8,192. Atmospherics 2.6.9, Skyboxify 3.6.2, Sodium 0.9.4 and Iris 1.12.5 were present. Shader packs were disabled. The pack's Atmospherics and AsyncParticles compatibility fixes were active.
+
+The script requested rain and vanilla flame particles and switched through GPU, hybrid, natural and off. This was a short coexistence check. The timed four-leg benchmark, sustained flight, visual comparison and active shader test in Creative are still open.
+
+## Nether haze and flight reference
+
+The first [Nether pack experiment](https://github.com/Hiveko75/vanilla-finest-atmosphere/commit/58c9c402) used a standalone RTX 5090 OpenGL fixture at 1080p with 24 seeded layouts per case. The linked commit identifies the reference pack. The experimental variant reduced puff probability, increased additive strength and capped movement-related spawns. These are isolated haze draw times for simulated Nether wastes.
+
+| Scene | Original ms | Experiment ms |
+| --- | ---: | ---: |
+| Stationary, 50% air | 0.1304 | 0.0763 |
+| Above the bedrock roof | 0.0560 | 0.0319 |
+| Flight at 1.15 blocks/tick, 50% air | 0.0891 | 0.0513 |
+| Open cavern, 95% air | 0.2225 | 0.1411 |
+| Flight at 1.15 blocks/tick, 95% air | 0.1684 | 0.0950 |
+| Flight at 2.5 blocks/tick, 50% air | 0.0745 | 0.0436 |
+
+In open flight, mean red-channel brightness changed from 78.97 to 79.51. In the stationary cavern, spatial variation increased and individual wisps were more distinct. Both open-flight cases exceeded 4,000 spawns over 120 ticks. Check for early replacement of live particles. The 4,000-entry reference buffer is separate from the prototype's 4,096-grain sandstorm cap.
+
+| Reference biome | Spawn probability retained before cap | Cap per sampled block | Puff strength |
+| --- | ---: | ---: | ---: |
+| Nether wastes | 55% | 15% | 1.80× |
+| Crimson forest | 60% | 12% | 1.667× |
+| Warped forest | 80% | 13% | 1.25× |
+| Soul sand valley | 65% | 9% | 1.54× |
+| Basalt deltas | 60% | 12% | 1.667× |
+
+Treat these as starting points. Two earlier 26.3 flight profiles attributed about 3.0–3.3% of sampled render-thread stacks to Polytone, with roughly 44% of those samples involving particles or emitters. This includes other effects and cannot establish the savings from replacing any single emitter.
+
+## Sandstorm pack reference
+
+At full storm intensity and 100% floating dust, the earlier pack experiment reduced requested groups per tick from 122 to 93.5 at rest and from 816 to 310 at 3 blocks/tick. These are expected requests before environmental rejection. Group sizes changed, so do not equate requests with visible grains or compare them directly with Atmosphere's submitted instance count.
+
+The pack harness exercised 321 expression entries, nine CPU collision cases and sixteen sheltered-wall cases. Repeat the behaviours in the [native regression checks](ROADMAP.md#dust-regression-checks). The pack results do not validate native collisions. Sheltered dust at speed remains a priority.
+
+## Earlier Polytone haze reference
+
+These are historical standalone measurements of the reference pack and its optimized particle assets. Atmosphere 0.1.0 has no haze implementation. The results are useful for planning comparisons only.
+
+The RTX 5090 OpenGL fixture used 1080p, 16 seeds, flat terrain, fixed light, a 70° field of view and forward movement at 1.15 blocks per tick for the moving case. The figures measure isolated GPU draws in milliseconds with no live world, terrain occlusion or shader pack.
+
+| Scene | Stationary original | Stationary optimized | Moving original | Moving optimized |
+| --- | ---: | ---: | ---: | ---: |
+| End haze | 0.0516 | 0.0356 | 0.0315 | 0.0216 |
+| Pale Garden mist | 0.0163 | 0.0126 | 0.0110 | 0.0082 |
+| Mangrove mist | 0.0075 | 0.0060 | 0.0053 | 0.0042 |
+| Swamp haze | 0.0088 | 0.0086 | 0.0064 | 0.0063 |
+
+Source is the local Vanilla Finest Atmosphere particle review for pack revision [22832dd](https://github.com/Hiveko75/vanilla-finest-atmosphere/tree/22832dd07b47cfe335f7822340bb261095e97c0f). The earlier Mangrove summary paired stationary and moving baselines. Compare like-for-like columns. The optimization reduced spawn rates and increased puff strength in the first three scenes. Check visual density, especially on stacked islands and under mangrove canopy. In-game 4K haze costs remain unmeasured.
+
+### Later pack revision
+
+The subsequent review of [24ec0f7](https://github.com/Hiveko75/vanilla-finest-atmosphere/commit/24ec0f71eded3362423609eb36d5072e844eb31c) recorded a different tuning pass. Keep this comparison separate from the experimental table above. The later Mangrove variant increased spawn rate and puff strength.
+
+| Effect | Previous pack ms | Revised pack ms |
+| --- | ---: | ---: |
+| End | 0.0515 | 0.0488 |
+| Pale Garden | 0.0162 | 0.0159 |
+| Swamp | 0.0088 | 0.0087 |
+| Mangrove | 0.0076 | 0.0128 |
+
+The earlier review found missing `dust_grain` and `haze_puff` shader messages while the pack was disabled. The enabled reload completed without them. Verify active packs and reload order before diagnosing a shader failure. Record the exact reference revision and its visual density for every future comparison.
+
 ## Next checks
 
-Repeat the in-game benchmark on the MacBook and in a representative modpack world. Record actual resolution and caps. Check diagonal flight through a shelter, changes to narrow collision shapes, dimension changes, shader pack interactions and sustained frame times. There is no automatic mode selection yet. These tests establish compatibility for the configurations above only.
+Follow the [project roadmap](ROADMAP.md) for the full sequence and acceptance checks. Repeat the timed test in Creative and on the MacBook Air M5, then compare moving scenes separately. Record the actual resolution, caps, mode and shader configuration. Include diagonal flight through a shelter, narrow collision shapes, active Unbound EP, resource reloads, dimension changes and long-session memory and frame times. Automatic mode selection is still proposed. Compatibility has been demonstrated only for the configurations exercised above.
