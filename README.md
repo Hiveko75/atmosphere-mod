@@ -1,59 +1,87 @@
 # Atmosphere
 
-Client-side sandstorm prototype for Vanilla Finest, Minecraft Java 26.4.1.
-This build compares two ways of computing dust motion against the same terrain.
-Dust starts **off**. Everything is local to the client and resets on restart.
+Client-side mod for Minecraft Java 26.4.1 on Fabric. It draws dust and sandstorms in deserts, badlands and savannas
+and needs no Polytone. The storm follows the one in the Atmosphere resource pack: the amounts, speeds, colours and
+lifetimes are the pack's numbers. The code is written for this mod from those numbers and from the game's own
+particle code; it contains no code of Polytone.
 
-See the [project roadmap](ROADMAP.md) for AsyncParticles compatibility, next tests and proposed effects.
+This version was rewritten on 25 December 2026. It compiles against the game and passes the checks listed in
+[TESTING.md](TESTING.md), but it has not been tried in the game yet.
 
-## Try it
+See the [project roadmap](ROADMAP.md) for what comes next.
 
-Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Put the Atmosphere jar in the profile's mods folder.
-Keep AsyncParticles enabled with your normal settings. Polytone and Skyboxify are optional and have no role in this mod.
-If a separate resource pack already draws dust, turn off its dust for this comparison to avoid seeing two storms.
+## What you see
+
+- **Wind.** It blows roughly towards the west, swings slowly and gusts. Its speed is 0.12 blocks per tick in clear
+  weather, 0.36 in full rain and 0.61 in a full thunderstorm, give or take the gusts. It depends only on the world's
+  game time, so every player in a world sees the same wind.
+- **Dust in the air.** Fine grains float around you, also in clear weather; many more in rain, most in thunder. They
+  are spawned ahead of you when you move and upwind of you. Under a roof they are hidden, except those whose path
+  leads from open sky under cover: they fly on until a block is in the way.
+- **Storm grains.** Grains that fly with the wind 1.5 to 13 blocks above sand, red sand, terracotta, coarse dirt and
+  savanna grass under open sky. A wall stops them; they slide down it and fade.
+- **Ground grains.** In rain and thunder, grains hop off the same blocks in the colour of the block and fall back.
+- Grains are single pixels of a block texture. Those in the air take the colour of their biome (desert, badlands,
+  wooded badlands, savanna) with a little variation. All of them are lit by the game's light and fade into its fog.
+
+Not in this version: tumbleweeds, wind sounds, and the pack's other effects (haze, rain rings, sky, fog, clouds).
+
+## Settings
+
+The storm is on after installing. `config/atmosphere.properties` holds four settings:
+
+| Setting | Values | Meaning |
+| --- | --- | --- |
+| `sandstorm` | `true`, `false` | Everything on or off |
+| `storm_grains` | 0 to 100 | Amount of storm grains in percent |
+| `ground_grains` | 0 to 100 | Amount of ground grains in percent |
+| `floating_dust` | 0 to 100 | Amount of dust in the air in percent |
 
 | Client command | Effect |
 | --- | --- |
-| `/atmosphere gpu` | Force full dust locally. Compute paths in the vertex shader. |
-| `/atmosphere hybrid` | Force the same storm. Compute collisions on the client tick and interpolate in the shader. |
-| `/atmosphere natural` | Keep the selected mode and follow rain and thunder in deserts, badlands and savannas. Defaults to GPU from off. |
-| `/atmosphere bench` | Run four timed legs in the current scene and then turn dust off. |
-| `/atmosphere off` | Stop dust and cancel any test. |
+| `/atmosphere` | Reads the settings file again and shows whether the storm is on |
+| `/atmosphere on`, `/atmosphere off` | Switches the storm and saves that |
+| `/atmosphere test` | Measures one minute: dust off, on, on, off. Results go to `logs/latest.log` |
 
-For a comparison, stand outdoors with a wall, a slab and a fence in view. Keep the camera still during the benchmark.
-It takes 1,200 client ticks, about a minute. It forces dust locally, leaves the world's weather alone and uses the order
-GPU, hybrid, hybrid, GPU. Each leg starts from the same seed. The first 60 of 300 ticks let the particles fill in.
-Results go to chat and `logs/latest.log`. Frame values are intervals between world render callbacks, including the rest
-of the game. CPU tick measures only Atmosphere's grid, spawn and simulation work. Both are in milliseconds.
-Lower is better. The grain count is submitted instances before distance fading and depth rejection.
+The game's Particles setting applies to storm and ground grains as it does to the game's own particles: Decreased
+drops one in three, Minimal all. The dust in the air has its own amount setting and is not affected.
 
-Compare modes on the same machine, with the same resolution, render distance, frame cap, shader settings and world.
-Keep the window visible. A frame cap, VSync or inactivity throttling can mask a difference.
-For a separate flight check, try each forced mode while crossing a shelter, flying diagonally and reversing.
-The benchmark does not change your graphics or AsyncParticles settings.
+If Polytone is installed and the Atmosphere resource pack with its own storm is loaded, the mod leaves the dust to
+the pack, so there are never two storms at once.
+
+For the test, stand outdoors in a desert during a thunderstorm and keep the camera still. Each of the four parts
+lasts 15 seconds; the first 3 seconds of each are left out. Frame times are the intervals between the game's world
+render calls and include the whole game. The tick time covers only this mod's own work on the client tick.
 
 ## How it works
 
-The client tick samples loaded columns in a 32 × 16 × 32 volume. A 16 KiB bitmap records half-block occupancy.
-New columns refresh on entry. Existing columns rotate over eight ticks. Each tick spawns up to 128 candidates
-with a 32-tick lifetime. A quarter start on exposed ground. Collision masks affect wall drops, ground bounces
-and fading on impact. Packets passed to Fabric's level render state are immutable after publication.
+Storm grains and ground grains are ordinary particles of the game. The mod creates them on the client tick and hands
+them to the game's particle engine, which ticks, lights and draws them and collides them with blocks. They override
+none of the game's drawing methods, so AsyncParticles can use its fast drawing for them, and they count against
+limits of their own (1,680 storm grains, 1,600 ground grains) through the game's particle limit. To find the blocks
+that give off grains, the mod looks at random blocks around the player each tick, as often and as far as the game
+does for its own block effects.
 
-GPU mode reconstructs each trajectory from its seed in a vertex shader. No position readback or compute extension
-is required. Hybrid mode caches the previous CPU endpoint while the grid stays fixed and replays the path if the
-grid changes. Both draw through Minecraft's RenderPearl API in batches of 512, using a depth-tested translucent pass.
-There are no particle engine mixins, additional worker pools, AsyncParticles internals or shared vanilla particle queues.
-The independent dust budget is capped at 4,096 and is outside AsyncParticles' per-type particle limit and vanilla's particle slider.
+The dust in the air never touches a block, so nothing is simulated for it. A spawn is written down once: place,
+speed, lifetime, colour and the light at its place. The vertex shader works out where its grains are in each frame.
+Up to 5,400 open and 3,000 sheltered spawns are kept, four and three grains each; when full, the oldest gives way.
+For the roofs, the mod keeps the height of every column within 64 blocks of the camera and hands it to the shader.
+The grains are drawn after the game's main pass, depth-tested against the world, with the game's light map and fog.
 
-This is a prototype. Thin shapes use conservative half-block coverage. Moving blocks, fast flight and updated terrain
-can cause discontinuities as paths are reconstructed. Lighting is a biome tint. Transparent surfaces, custom shader
-packs and third-party rendering passes need further testing. The regular weather and other Atmosphere effects are unchanged.
-See [test notes](TESTING.md) for measured compatibility.
+There are no mixins, no calls into AsyncParticles and no worker threads. The world is only read on the client tick
+and by the grains themselves; the drawing only sees finished, unchangeable packets.
+
+## Known limits
+
+- The light of a grain in the air is the light at the place where it was spawned.
+- The dust in the air is drawn after the game's main pass. With the game's improved transparency, water and other
+  see-through blocks are drawn later and can cover grains in front of them.
+- Shader packs have not been tried.
 
 ## Build from a local Modrinth installation
 
 Run `java Build.java` at the repository root with the JDK 25 tools on PATH. The offline builder uses an existing
-ModrinthApp installation with version `26.4.1-0.20.1` and Fabric API. It searches the standard Windows and macOS locations.
-For a custom location use `java Build.java "/path/to/ModrinthApp" "/path/to/fabric-api-0.170.0+26.4.1.jar"`.
-It compiles, runs the CPU tests with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
-Only Atmosphere code and its shaders and metadata go into that jar.
+ModrinthApp installation with version `26.4.1-0.20.1` and Fabric API. It searches the standard Windows and macOS
+locations. For a custom location use `java Build.java "/path/to/ModrinthApp" "/path/to/fabric-api-0.170.0+26.4.1.jar"`.
+It compiles, runs the checks in `TestDust` with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
+Only Atmosphere's code, shader, texture, texts and metadata go into that jar.

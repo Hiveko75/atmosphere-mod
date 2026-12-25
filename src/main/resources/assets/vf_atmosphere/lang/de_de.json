@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "Staub und Sandstürme",
+  "vf_atmosphere.dust.pack": "Staub und Sandstürme zeichnet das Ressourcenpaket Atmosphere.",
+  "vf_atmosphere.dust.failed": "Staub und Sandstürme wurden nach einem Fehler angehalten. Sieh in latest.log nach und starte das Spiel neu.",
+  "vf_atmosphere.test.start": "Test gestartet: Bleib eine Minute lang im Freien stehen. /atmosphere off beendet ihn.",
+  "vf_atmosphere.test.done": "Test beendet. Die Ergebnisse stehen in latest.log."
+}

@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "砂ぼこりと砂嵐",
+  "vf_atmosphere.dust.pack": "砂ぼこりと砂嵐はリソースパック「Atmosphere」が描画しています。",
+  "vf_atmosphere.dust.failed": "エラーのため砂ぼこりと砂嵐を停止しました。latest.log を確認し、ゲームを再起動してください。",
+  "vf_atmosphere.test.start": "テストを開始しました。屋外で1分間その場に立っていてください。/atmosphere off で終了します。",
+  "vf_atmosphere.test.done": "テストが終了しました。結果は latest.log にあります。"
+}

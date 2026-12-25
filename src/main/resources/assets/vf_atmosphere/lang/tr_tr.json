@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "Toz ve kum fırtınaları",
+  "vf_atmosphere.dust.pack": "Toz ve kum fırtınalarını Atmosphere kaynak paketi çiziyor.",
+  "vf_atmosphere.dust.failed": "Toz ve kum fırtınaları bir hata nedeniyle durdu. latest.log dosyasına bakın, ardından oyunu yeniden başlatın.",
+  "vf_atmosphere.test.start": "Test başladı: bir dakika boyunca açık havada yerinizde durun. /atmosphere off testi bitirir.",
+  "vf_atmosphere.test.done": "Test bitti. Sonuçlar latest.log dosyasında."
+}

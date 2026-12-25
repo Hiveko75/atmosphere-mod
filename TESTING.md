@@ -1,4 +1,23 @@
-# Sandstorm prototype 0.1.0
+# Atmosphere test notes
+
+## Rewrite of 25 December 2026
+
+The sandstorm was rewritten to follow the reference pack's storm (see [README.md](README.md)). **It has not run in the game.** What was checked without the game, on Linux with JDK 25:
+
+| Check | Result |
+| --- | --- |
+| Compiles against the Minecraft 26.4.1 client and Fabric API 0.169.5+26.4.1 (`javac --release 25`) | no errors |
+| `TestDust` with assertions | passes: wind speed within the gust range and always towards the west; the same wind for the same game time; spawn records relative to a near block, exact far from the world's centre; the oldest spawn replaced when full; height packing; a storm grain flies for its 90 ticks at up to 0.9 opacity with 85 % of the wind's speed, and after a wall it only gets fainter, slides down 1 to 5 blocks and is gone within 30 ticks |
+| Both dust shaders compiled to SPIR-V with glslang, with the game's `fog.glsl` and `sample_lightmap.glsl` included | no errors |
+| The dust shader drawn in software OpenGL (llvmpipe) and compared with hand-computed values | 26 of 26: place on screen with flight, partial tick and origin offset; size; colour; light map texel; fades at both ends of life and near the camera; hidden under a roof and at the roof's edge, drawn above, beside and beyond the height map, also with negative coordinates; fog; four grains per spawn inside their box and the same every frame; the last of 256 spawns in a block |
+| The texts of the 17 language files with `check_terms.py` | 0 errors, 0 warnings |
+| AsyncParticles 26.4.2.0, read from its classes | it keeps the game's particle limits, and uses its fast drawing only for particles that do not override the drawing methods, which these grains do not |
+
+Not checked: anything on screen in the game, both graphics back ends, frame times, shader packs, the storm next to Atmospherics, multiplayer.
+
+The measurements below were made with the first prototype (source `fe70f21`), which drew one simplified kind of grain in two modes. They say nothing about the rewrite.
+
+# Sandstorm prototype 0.1.0 (first prototype)
 
 ## RTX 5090, Minecraft 26.4.1
 
@@ -31,7 +50,7 @@ The Vulkan SPLIT run also exercised rapid mode switching, teleports, a resource 
 
 Run `java Build.java` for the CPU fixture. It checks mask layout, collisions, frame isolation, benchmark sampling and hybrid caching against a full trajectory replay.
 
-The optional `tools/CheckGpu.java` test uses OpenGL transform feedback. Compile it after the main build with `build/classes`, `build/tests`, LWJGL core, GLFW and OpenGL 3.4.1 on the classpath. Run `vf.atmosphere.CheckGpu` with those dependencies, its output directory and platform native jars. On macOS use the JVM first-thread flag. It adapts the built-in vertex indices to desktop GL naming and exposes two additional outputs from the original shader. It compared 322,601 endpoint pairs and opacity values to hybrid results exactly on the RTX 5090, including changes to grid origin and obstacles.
+The optional `tools/CheckGpu.java` test (removed with the rewrite of 25 December, like `TestStorm`) used OpenGL transform feedback. Compile it after the main build with `build/classes`, `build/tests`, LWJGL core, GLFW and OpenGL 3.4.1 on the classpath. Run `vf.atmosphere.CheckGpu` with those dependencies, its output directory and platform native jars. On macOS use the JVM first-thread flag. It adapts the built-in vertex indices to desktop GL naming and exposes two additional outputs from the original shader. It compared 322,601 endpoint pairs and opacity values to hybrid results exactly on the RTX 5090, including changes to grid origin and obstacles.
 
 ## Creative compatibility smoke test
 

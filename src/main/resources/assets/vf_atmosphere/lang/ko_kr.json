@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "먼지와 모래 폭풍",
+  "vf_atmosphere.dust.pack": "먼지와 모래 폭풍은 Atmosphere 리소스 팩이 그립니다.",
+  "vf_atmosphere.dust.failed": "오류가 발생해 먼지와 모래 폭풍이 멈췄습니다. latest.log를 확인한 뒤 게임을 다시 시작하세요.",
+  "vf_atmosphere.test.start": "테스트를 시작했습니다. 야외에서 1분 동안 가만히 서 있으세요. /atmosphere off로 끝낼 수 있습니다.",
+  "vf_atmosphere.test.done": "테스트가 끝났습니다. 결과는 latest.log에 있습니다."
+}

@@ -1,59 +1,87 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-layout(std140) uniform StormView {
+// Atmosphere: the dust in the air. One instance is one grain, drawn as a small square that faces the camera.
+// A spawn is four vec4: place and age, speed and lifetime, colour and seed, light. Its grains fly straight with a
+// slight fall, spread over a box around the spawn's path.
+
+#include <minecraft:sample_lightmap.glsl>
+
+layout(std140) uniform DustView {
     mat4 projection;
     mat4 viewRotation;
-    vec4 originAndTime;
-    vec4 dustColor;
+    vec4 originAndPartial;  // the packet's block minus the camera, and the part of the tick that has passed
+    vec4 box;               // the box one spawn's grains are spread over
+    ivec4 originBlock;      // the packet's block
+    ivec4 kind;             // height of height value 0, 1 to hide grains under roofs, grains per spawn
 };
-layout(std140) uniform StormGrains { ivec4 grains[1024]; };
-#ifdef GPU_PATH
-layout(std140) uniform StormGrid { uvec4 cells[1024]; };
-bool solid(ivec3 pos) {
-    if (any(lessThan(pos,ivec3(0))) || any(greaterThanEqual(pos,ivec3(32768,16384,32768)))) return true;
-    ivec3 cell = pos >> 10;
-    int index = cell.x + 32*cell.z + 1024*cell.y;
-    ivec3 sub = (pos >> 9) & ivec3(1);
-    int bit = (index & 3)*8 + sub.x + 2*sub.z + 4*sub.y;
-    return ((cells[index >> 4][(index >> 2) & 3] >> bit) & 1u) != 0u;
+layout(std140) uniform DustGrains { vec4 grains[1024]; };
+layout(std140) uniform DustHeights { uvec4 heights[1024]; };
+
+uniform sampler2D Sampler2; // the game's light map
+
+layout(location = 0) out float sphericalDistance;
+layout(location = 1) out float cylindricalDistance;
+layout(location = 2) out vec4 grainColor;
+
+const float HALF_SIZE = 0.03125;    // half a pixel of a block texture
+const float OPACITY = 0.85;
+const float FALL = 0.00005;         // blocks per tick squared
+const float NEAR_GONE = 1.0;        // closer to the camera than this, a grain is not drawn
+const float NEAR_FULL = 3.0;        // from here on it is fully visible
+
+float scatter(float seed, float n) {
+    return fract(sin(seed * 12.9898 + n * 78.233) * 43758.5453);
 }
-#endif
-layout(location=0) out vec4 grainColor;
-void main(){
-    int id = gl_InstanceIndex*2;
-    ivec4 a = grains[id], b = grains[id+1];
-    int age = abs(a.w);
-    ivec3 prev = a.xyz, curr = b.xyz;
-    int opacity = b.w;
-#ifdef GPU_PATH
-    ivec3 velocity = b.xyz;
-    curr = a.xyz;
-    int hit = 0;
-    for(int i=0;i<age;i++){
-        prev = curr;
-        if(hit==0 && solid(curr+ivec3(velocity.x,0,velocity.z))){
-            hit = i+1;
-            velocity = ivec3(0,-18,0);
-        }
-        curr.xz += velocity.xz;
-        velocity.y = max(-274,velocity.y-(hit>0?22:(a.w<0?11:2)));
-        if(solid(curr+ivec3(0,velocity.y,0)))
-            velocity.y = (a.w<0 && hit==0 && velocity.y<0)?-velocity.y/2:0;
-        curr.y += velocity.y;
+
+void main() {
+    // Until a grain is known to be visible, all four corners sit on one point outside the view.
+    gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+    sphericalDistance = 0.0;
+    cylindricalDistance = 0.0;
+    grainColor = vec4(0.0);
+
+    int perSpawn = max(kind.z, 1);
+    int spawn = gl_InstanceIndex / perSpawn;
+    int piece = gl_InstanceIndex - spawn * perSpawn;
+    vec4 place = grains[spawn * 4];
+    vec4 flight = grains[spawn * 4 + 1];
+    vec4 tint = grains[spawn * 4 + 2];
+    vec4 light = grains[spawn * 4 + 3];
+
+    float age = place.w + originAndPartial.w;
+    float life = flight.w;
+    if (life <= 0.0 || age >= life) {
+        return;
     }
-    if(hit>0)opacity = max(0,12-age+hit)*b.w/12;
-#endif
-    float t = originAndTime.w;
-    vec3 local = mix(vec3(prev),vec3(curr),t)/1024.0;
-    vec3 rel = local+originAndTime.xyz;
-    float distanceFromEye = length(rel);
-    float life = float(age-1)+t;
-    float fade = smoothstep(0.0,4.0,life)*(1.0-smoothstep(23.0,32.0,life));
-    fade *= smoothstep(0.45,1.4,distanceFromEye)*(1.0-smoothstep(11.0,15.5,distanceFromEye));
-    vec4 eye = viewRotation * vec4(rel,1.0);
-    vec2 corner = vec2(gl_VertexIndex & 1, (gl_VertexIndex >> 1) & 1)*2.0-1.0;
-    eye.xy += corner*(0.012+float(b.w)*0.00006);
-    gl_Position = projection*eye;
-    grainColor = vec4(dustColor.rgb*(0.70+float(b.w)*0.003),float(opacity)*0.009*fade);
+
+    vec3 centre = place.xyz + flight.xyz * age;
+    centre.y -= FALL * age * age;
+    float seed = tint.w + float(piece) * 0.618034;
+    centre += (vec3(scatter(seed, 1.0), scatter(seed, 2.0), scatter(seed, 3.0)) - 0.5) * box.xyz;
+    vec3 fromCamera = centre + originAndPartial.xyz;
+
+    // Under a roof or below the ground: not drawn. The height map reaches 64 blocks from the camera.
+    if (kind.y != 0 && abs(fromCamera.x) < 62.0 && abs(fromCamera.z) < 62.0) {
+        ivec2 column = (originBlock.xz + ivec2(floor(centre.xz))) & 127;
+        int index = column.x + 128 * column.y;
+        uint word = heights[index >> 4][(index >> 2) & 3];
+        int top = kind.x + int((word >> uint((index & 3) * 8)) & 255u);
+        if (float(originBlock.y) + centre.y < float(top)) {
+            return;
+        }
+    }
+
+    float done = age / life;
+    float seen = smoothstep(0.0, 0.12, done) * (1.0 - smoothstep(0.7, 1.0, done));
+    seen *= smoothstep(NEAR_GONE, NEAR_FULL, length(fromCamera));
+
+    vec4 eye = viewRotation * vec4(fromCamera, 1.0);
+    vec2 corner = vec2(gl_VertexIndex & 1, (gl_VertexIndex >> 1) & 1) * 2.0 - 1.0;
+    eye.xy += corner * HALF_SIZE;
+    gl_Position = projection * eye;
+
+    sphericalDistance = length(fromCamera);
+    cylindricalDistance = max(length(fromCamera.xz), abs(fromCamera.y));
+    grainColor = vec4(tint.rgb * sample_lightmap(Sampler2, ivec2(light.yz)).rgb, OPACITY * seen);
 }

@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "Prach a písečné bouře",
+  "vf_atmosphere.dust.pack": "Prach a písečné bouře vykresluje balíček modifikací Atmosphere.",
+  "vf_atmosphere.dust.failed": "Prach a písečné bouře se po chybě zastavily. Podívej se do latest.log a pak restartuj hru.",
+  "vf_atmosphere.test.start": "Test spuštěn: zůstaň minutu stát venku. Příkaz /atmosphere off ho ukončí.",
+  "vf_atmosphere.test.done": "Test skončil. Výsledky jsou v latest.log."
+}

@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "Stof en zandstormen",
+  "vf_atmosphere.dust.pack": "Het bronpakket Atmosphere tekent het stof en de zandstormen.",
+  "vf_atmosphere.dust.failed": "Stof en zandstormen zijn na een fout gestopt. Bekijk latest.log en start het spel opnieuw.",
+  "vf_atmosphere.test.start": "Test gestart: blijf een minuut buiten stilstaan. /atmosphere off beëindigt de test.",
+  "vf_atmosphere.test.done": "Test voltooid. De resultaten staan in latest.log."
+}

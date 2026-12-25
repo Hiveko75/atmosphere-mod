@@ -2,7 +2,9 @@
 
 ## Where to resume
 
-Start with the 26.4.1 Creative benchmark on the RTX 5090, then repeat it on the MacBook Air M5. The prototype is already in the Creative test profile. Keep AsyncParticles enabled and preserve its normal settings for both comparisons. Dust starts off. Use [the commands and build instructions](README.md) and [the measured test matrix](TESTING.md).
+The sandstorm was rewritten on 25 December 2026 to follow the reference pack's storm: four kinds of grains, the pack's wind, amounts, colours and lifetimes, the game's light and fog. It compiles and passes [the checks without the game](TESTING.md#rewrite-of-25-december-2026), but has not run in the game yet. Start by building it and looking at it in a desert in clear weather, rain and thunder, next to the pack's storm on 26.3. Then run `/atmosphere test` in 26.4.1 Creative on the RTX 5090 and on the MacBook Air M5. Keep AsyncParticles enabled with its normal settings. Dust is on after installing. Use [the commands and build instructions](README.md).
+
+The first prototype compared two ways of computing one simplified kind of grain (GPU and hybrid). Those modes and their measurements are history now; the notes that only apply to them are marked below.
 
 The goal is to bring the atmosphere effects used in Vanilla Finest into a client mod that can run independently of Polytone. Particle quality, performance and compatibility with AsyncParticles are required before migrating existing effects. Keep the existing pack available as the visual reference and fallback. The current build covers sandstorms only.
 
@@ -11,7 +13,7 @@ The goal is to bring the atmosphere effects used in Vanilla Finest into a client
 | Step | Work | Condition for moving on |
 | --- | --- | --- |
 | 1 | Particle architecture and mandatory AsyncParticles compatibility | Verify thread ownership, bounded work and independent operation with and without AsyncParticles. Repeat the checks for every new effect. |
-| 2 | Desert sandstorms, starting with GPU and hybrid | Compare both on the RTX 5090 and M5, in motion and at rest. Resolve collision and shelter defects. Decide processing defaults from measurements. |
+| 2 | Desert sandstorms: the four kinds of grains (written 25 Dec), then tumbleweeds and wind sounds | Compare with the reference pack by eye, at rest and in motion, in clear weather, rain and thunder. Measure with `/atmosphere test` on the RTX 5090 and M5. Resolve collision and shelter defects. |
 | 3 | Nether haze, End haze, Overworld haze and mist | Compare density, visibility, transitions and cost in each environment, including stacked islands and dense canopy. |
 | 4 | Rain rings and bubbles, plus existing rain droplets | Check impact placement, water surfaces, particle packs and duplicate effects. |
 | 5 | Sky, fog, lighting and clouds | Check integration with Atmospherics, existing pack features and shader packs. |
@@ -32,10 +34,10 @@ The initial idea was a sky-only port to Sky Fade. The project moved to a standal
 
 ## What exists
 
-* **Atmosphere 0.1.0** uses mod ID `vf_atmosphere`, Java 25, Fabric and Minecraft 26.4.1. The source baseline is `112012f`. The prototype has GPU, hybrid, natural weather, benchmark and off commands. Settings reset on restart.
-* **GPU mode** reconstructs paths in the vertex shader. The CPU still gathers terrain and generates seeds. There is no GPU position readback.
-* **Hybrid mode** computes collisions on the client tick, caches endpoints while the grid stays fixed and replays paths when it changes. Both modes use the same terrain mask and draw in batches. A stationary benchmark can favour hybrid because the grid changes less.
-* **Natural mode** follows local biome and weather in Overworld deserts, badlands and savannas. Forced modes are for comparisons. They do not change world weather. Natural mode selects GPU if started from off.
+* **Atmosphere 0.1.0** uses mod ID `vf_atmosphere`, Java 25, Fabric and Minecraft 26.4.1. Since the rewrite of 25 December it has the commands `/atmosphere`, `on`, `off` and `test`, and keeps its settings in `config/atmosphere.properties`. It is on after installing and follows the weather in deserts, badlands and savannas.
+* **Storm grains and ground grains** are ordinary particles of the game with the reference pack's rules. The game's particle engine ticks, collides, lights and draws them; AsyncParticles handles them like any other particle. They are spawned from random blocks around the player, as often as the game looks at blocks for its own effects.
+* **Dust in the air** (open and sheltered) is drawn by the mod: a spawn is recorded once and the vertex shader computes the flight. A height map of 128 × 128 columns hides open grains under roofs. The game's light map and fog apply.
+* **Not written yet:** tumbleweeds and wind sounds. The code was written from the pack's numbers and the game's own code, without Polytone's code.
 * **End Veil 0.1** is a separate experimental End sky pack that currently requires Skyboxify. Its procedural generator, interactive 360° preview and test pack are outside this repository. The original review recorded a continuity check across all twelve cube edges. In-game verification is still open. No sky, haze, vignette or precipitation replacement ships in this jar.
 
 ## Particle design and how it evolved
@@ -55,9 +57,11 @@ Seven of the reference pack's ten custom particle definitions already use Polyto
 | Bubbles and ordinary rain drops | Minecraft particles modified by the pack | Retain the normal Minecraft particle path and AsyncParticles eligibility |
 | Future particle rain and snow | Proposed | Test GPU simulation and rendering separately from existing droplets |
 
-The prototype combines airborne and ground grains into one simulation. It does not yet reproduce every reference emitter or the full sheltered distribution. GPU mode reconstructs positions from seeds each frame rather than retaining a persistent particle simulation on the device. Hybrid is a custom simulation on the client tick, separate from a possible conventional CPU mode.
+Since 25 December the mod has the four grain kinds of the table as separate things: open and sheltered dust in the air on the GPU, ground and storm grains as ordinary CPU particles of the game. The GPU grains are computed from their spawn record each frame; nothing is kept on the device. Tumbleweeds are still missing.
 
 ### Sandstorm physics and cost controls
+
+*These notes were written for the first prototype, which fed a block mask to the shader. The rewrite lets the game collide the grains that need it. They are kept as ideas for cost control.*
 
 * Feed a small terrain representation from loaded columns to the GPU. The prototype uses a 32 × 16 × 32 block volume, a 16 KiB half-block occupancy mask, immediate updates for entering columns and an eight-tick rotation for existing columns. Measure upload and reconstruction cost during fast flight and frequent terrain changes.
 * Use wind, gusts, turbulence, gravity and lifetime fading. Horizontal impact should remove horizontal velocity and let grains slide down walls. Ground impacts can bounce or settle. Shelter should reduce incoming dust. Check slabs, stairs, fences, corners, roofs, thin and moving blocks. Track false impacts, tunnelling and particles appearing through cover. Avoid position readback.
@@ -114,7 +118,7 @@ The 26.3 column records the old pack baseline. Atmosphere 0.1.0 targets 26.4.1 o
 
 ## Proposed user controls
 
-The following settings are design proposals. Version 0.1.0 exposes only the commands in [README.md](README.md).
+The following settings are design proposals from the time of the first prototype. Version 0.1.0 has the settings file and the commands in [README.md](README.md); the processing modes below no longer exist.
 
 | Particle Processing | Behaviour |
 | --- | --- |
@@ -133,6 +137,8 @@ The following settings are design proposals. Version 0.1.0 exposes only the comm
 * **Creative smoke test** completed with the 143 enabled profile jars and a test probe on Vulkan at 4K. [The test record](TESTING.md#creative-compatibility-smoke-test) distinguishes the jar count from Fabric's loaded mod count. Sustained performance, visual parity, active shaders and compatibility without the pack's fixes remain open.
 
 ## Test sequence
+
+*Written for the first prototype. Where it names `/atmosphere bench`, `gpu`, `hybrid` or `natural`: the command is now `/atmosphere test` (dust off, on, on, off), and the storm always follows the weather. Use `/weather` in a test world to change it.*
 
 1. **Establish a baseline.** Record the device, OS, renderer, actual framebuffer size, render and simulation distances, cap, VSync, shader, AsyncParticles configuration and pack versions. On the Mac record power mode and any resolution scaling. Use a copy of the same scene, camera and route. Check for duplicate dust emitters. Record an off run separately with the same frame-time capture tool used for the active modes.
 2. **Compare stationary modes.** Face a wall, corner, fence and slabs outdoors. Keep the window active. Run `/atmosphere bench` several times. Each run uses GPU, hybrid, hybrid, GPU with identical seeds, 300 ticks per leg and the first 60 excluded. Save chat or `logs/latest.log`. Compare p50, p95 and p99 frame intervals, CPU tick p95, grain counts and sample counts within each device. Frame intervals cover the game and are not GPU timestamps. The command turns dust off at the end.

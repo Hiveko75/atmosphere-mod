@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "Пыль и песчаные бури",
+  "vf_atmosphere.dust.pack": "Пыль и песчаные бури рисует набор ресурсов Atmosphere.",
+  "vf_atmosphere.dust.failed": "Пыль и песчаные бури остановлены из-за ошибки. Загляните в latest.log и перезапустите игру.",
+  "vf_atmosphere.test.start": "Тест запущен: постойте минуту на месте под открытым небом. /atmosphere off завершит его.",
+  "vf_atmosphere.test.done": "Тест завершён. Результаты в latest.log."
+}

@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "Пил і піщані бурі",
+  "vf_atmosphere.dust.pack": "Пил і піщані бурі малює пакет ресурсів Atmosphere.",
+  "vf_atmosphere.dust.failed": "Пил і піщані бурі зупинено через помилку. Перегляньте latest.log і перезапустіть гру.",
+  "vf_atmosphere.test.start": "Тест розпочато: постійте хвилину на місці просто неба. /atmosphere off завершить його.",
+  "vf_atmosphere.test.done": "Тест завершено. Результати в latest.log."
+}

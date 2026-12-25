@@ -56,7 +56,7 @@ public class Build {
         Files.writeString(out.resolve("classpath.txt"),cp.toString());
         compile("src/main/java",classes);
         compile("src/test/java",tests);
-        run(List.of("java","-ea","-cp",tests+File.pathSeparator+classes+File.pathSeparator+cp,"vf.atmosphere.TestStorm"));
+        run(List.of("java","-ea","-cp",tests+File.pathSeparator+classes+File.pathSeparator+cp,"vf.atmosphere.TestDust"));
         Path jar=out.resolve("atmosphere-0.1.0+26.4.1.jar");
         try(var z=new JarOutputStream(Files.newOutputStream(jar))){
             for(Path root:List.of(classes,Path.of("src/main/resources")))try(var files=Files.walk(root)){

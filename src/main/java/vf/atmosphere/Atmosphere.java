@@ -11,127 +11,147 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
-/** Client-only. No ParticleEngine or AsyncParticles mixins, calls or shared queues. */
+/**
+ * Desert dust in deserts, badlands and savannas: light in clear weather, a storm in rain, stronger in thunder.
+ * Client-only. The grains that collide are ordinary particles of the game; the dust in the air is drawn by this
+ * mod. No mixins, no calls into AsyncParticles, no worker threads of its own.
+ */
 public final class Atmosphere implements ClientModInitializer {
-    static final Logger LOG=LoggerFactory.getLogger("Atmosphere");
-    private record Packet(Storm.Frame frame, Benchmark.Sample sample) {}
-    private static final RenderStateDataKey<Packet> KEY=RenderStateDataKey.create(()->"vf_atmosphere:dust");
-    private final Storm storm=new Storm();
-    private Terrain terrain=new Terrain();
-    private Storm.Mode mode=Storm.Mode.OFF;
+    static final Logger LOG = LoggerFactory.getLogger("Atmosphere");
+    /** Present when the Atmosphere resource pack draws the same dust through Polytone. */
+    private static final Identifier PACK_DUST = Identifier.parse("vf_atmosphere:polytone/custom_particles/storm_grain.json");
+
+    private record Frame(AirDust.Packet dust, Benchmark.Sample sample) {}
+
+    private static final RenderStateDataKey<Frame> KEY = RenderStateDataKey.create(() -> "vf_atmosphere:dust");
+    private static volatile Air air = Air.CALM;
+
+    private final Settings settings = new Settings();
+    private final GroundEmitter ground = new GroundEmitter();
+    private final AirDust airDust = new AirDust();
     private ClientLevel world;
-    private volatile Packet packet;
+    private volatile Frame frame;
     private volatile boolean failed;
-    private boolean forced;
+    private boolean packDraws;
+    private boolean drawing;
     private Benchmark benchmark;
 
-    @Override public void onInitializeClient(){
-        LOG.info("Atmosphere 0.1.0, AsyncParticles {}, use /atmosphere",
+    /** The wind and storm strength of the current tick. */
+    static Air air() {
+        return air;
+    }
+
+    @Override
+    public void onInitializeClient() {
+        settings.load();
+        LOG.info("Atmosphere 0.1.0, dust and sandstorms {}, AsyncParticles {}", settings.sandstorm ? "on" : "off",
             FabricLoader.getInstance().getModContainer("asyncparticles")
-                .map(m->m.getMetadata().getVersion().getFriendlyString()).orElse("absent"));
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry)->{
-            var root=literal("atmosphere").executes(c->{
-                c.getSource().sendFeedback(Component.literal("Atmosphere "+mode+" | gpu / hybrid (local storm), natural (biome + weather), bench, off"));
+                .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("absent"));
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> dispatcher.register(
+            literal("atmosphere").executes(c -> {
+                settings.load();
+                c.getSource().sendFeedback(status());
                 return 1;
-            });
-            for(String option:new String[]{"gpu","hybrid","natural","bench","off"}){
-                root.then(literal(option).executes(c->{
-                    if(failed && !option.equals("off")){
-                        c.getSource().sendError(Component.literal("Atmosphere renderer stopped. Check latest.log and restart."));
-                        return 0;
-                    }
-                    String result=select(option);
-                    LOG.info("{}",result);
-                    c.getSource().sendFeedback(Component.literal(result));
-                    return 1;
-                }));
-            }
-            dispatcher.register(root);
-        });
+            }).then(literal("on").executes(c -> {
+                c.getSource().sendFeedback(turn(true));
+                return 1;
+            })).then(literal("off").executes(c -> {
+                c.getSource().sendFeedback(turn(false));
+                return 1;
+            })).then(literal("test").executes(c -> {
+                if (failed || packDraws) {
+                    c.getSource().sendError(status());
+                    return 0;
+                }
+                benchmark = new Benchmark();
+                LOG.info("Atmosphere test started");
+                c.getSource().sendFeedback(Component.translatable("vf_atmosphere.test.start"));
+                return 1;
+            }))));
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-        LevelExtractionEvents.END_EXTRACTION.register(ctx->{
-            var state=(FabricRenderState)ctx.levelState();
-            state.setData(KEY,packet);
-        });
-        LevelRenderEvents.AFTER_RENDER_PASS.register(ctx->{
-            Packet current=((FabricRenderState)ctx.levelState()).getData(KEY);
-            if(failed||current==null)return;
-            try{
-                if(current.frame.count()>0)DustRenderer.draw(ctx,current.frame);
-                if(current.sample!=null)current.sample.frame(System.nanoTime());
-            }catch(RuntimeException|LinkageError e){
-                failed=true;
-                LOG.error("Dust rendering stopped for this session",e);
+        LevelExtractionEvents.END_EXTRACTION.register(ctx -> ((FabricRenderState) ctx.levelState()).setData(KEY, frame));
+        LevelRenderEvents.AFTER_RENDER_PASS.register(ctx -> {
+            Frame current = ((FabricRenderState) ctx.levelState()).getData(KEY);
+            if (failed || current == null) return;
+            try {
+                if (current.dust != null && !current.dust.isEmpty()) DustRenderer.draw(ctx, current.dust);
+                if (current.sample != null) current.sample.frame(System.nanoTime());
+            } catch (RuntimeException | LinkageError e) {
+                failed = true;
+                LOG.error("Drawing the dust failed. Dust and sandstorms are off until the game is restarted", e);
             }
         });
     }
 
-    private String select(String key){
-        benchmark=null;
-        packet=null;
-        storm.reset();
-        forced=!key.equals("natural");
-        mode=switch(key){
-            case "hybrid" -> Storm.Mode.HYBRID;
-            case "off" -> Storm.Mode.OFF;
-            case "natural" -> mode==Storm.Mode.OFF?Storm.Mode.GPU:mode;
-            default -> Storm.Mode.GPU;
-        };
-        if(key.equals("bench")){
-            benchmark=new Benchmark();
-            return "Atmosphere test started. Stay still outdoors for 60 seconds. /atmosphere off cancels.";
-        }
-        return "Atmosphere "+mode+(mode==Storm.Mode.OFF?"":forced?" | local full storm":" | natural weather");
+    private Component status() {
+        if (failed) return Component.translatable("vf_atmosphere.dust.failed");
+        if (packDraws) return Component.translatable("vf_atmosphere.dust.pack");
+        // "Dust and sandstorms: ON", with the game's own words for on and off.
+        return Component.translatable("options.generic_value", Component.translatable("vf_atmosphere.dust"),
+            Component.translatable(settings.sandstorm ? "options.on" : "options.off"));
     }
-    private void tick(Minecraft client){
-        var level=client.level;
-        if(level!=world){
-            packet=null;
-            world=level;
-            terrain=new Terrain();
-            storm.reset();
-            if(benchmark!=null)select("off");
+
+    private Component turn(boolean on) {
+        if (benchmark != null) {
+            // During a test, on and off only end the test.
+            benchmark = null;
+            LOG.info("Atmosphere test ended early");
+            return status();
         }
-        if(level==null||client.player==null||mode==Storm.Mode.OFF||failed){
-            packet=null;
+        settings.sandstorm = on;
+        settings.save();
+        return status();
+    }
+
+    private void tick(Minecraft client) {
+        ClientLevel level = client.level;
+        if (level != world) {
+            world = level;
+            benchmark = null;
+            stop();
+            // Never two storms at once: where the resource pack draws the dust with Polytone, this mod leaves it alone.
+            packDraws = level != null && FabricLoader.getInstance().isModLoaded("polytone")
+                && client.getResourceManager().getResource(PACK_DUST).isPresent();
+            if (packDraws) LOG.info("The Atmosphere resource pack draws the dust and sandstorms through Polytone; the mod's dust stays off");
+        }
+        if (level == null || client.player == null || failed) {
+            frame = null;
             return;
         }
-        if(client.isPaused())return;
-        if(benchmark!=null){
-            if(benchmark.done()){
-                for(String s:benchmark.results()){
-                    LOG.info("{}",s);
-                    client.player.sendSystemMessage(Component.literal(s));
-                }
-                select("off");
-                return;
-            }
-            if(benchmark.startPhase()){
-                mode=benchmark.mode();
-                storm.reset();
-                LOG.info("Atmosphere benchmark phase {} {}",benchmark.phase()+1,mode);
-            }
+        if (client.isPaused()) return;
+        if (benchmark != null && benchmark.done()) {
+            for (String line : benchmark.results()) LOG.info("{}", line);
+            client.player.sendSystemMessage(Component.translatable("vf_atmosphere.test.done"));
+            benchmark = null;
         }
-        long begin=System.nanoTime();
-        var center=client.gameRenderer.mainCamera().blockPosition();
-        if(!level.hasChunk(center.getX()>>4,center.getZ()>>4)){packet=null;return;}
-        var biome=level.getBiome(center.getX(),center.getY(),center.getZ());
-        boolean bad=biome.is(Biomes.BADLANDS)||biome.is(Biomes.ERODED_BADLANDS)||biome.is(Biomes.WOODED_BADLANDS);
-        boolean savanna=biome.is(Biomes.SAVANNA)||biome.is(Biomes.SAVANNA_PLATEAU)||biome.is(Biomes.WINDSWEPT_SAVANNA);
-        if(!forced && (level.dimension()!=Level.OVERWORLD||!(bad||savanna||biome.is(Biomes.DESERT)))){
-            if(packet!=null)storm.reset();
-            packet=null;return;
+        boolean on = !packDraws && (benchmark != null ? benchmark.dust() : settings.sandstorm);
+        long begin = System.nanoTime();
+        AirDust.Packet dust = null;
+        if (on) {
+            Air now = Air.at(level.getGameTime(), level.getRainLevel(1f), level.getThunderLevel(1f));
+            air = now;
+            ground.tick(client, level, now, settings);
+            dust = airDust.tick(client, level, now, settings.floatingDust);
+            drawing = true;
+        } else if (drawing) {
+            stop();
         }
-        float density=forced?1f:Math.min(1f,.025f+.74f*level.getRainLevel(1)+.235f*level.getThunderLevel(1));
-        var grid=terrain.update(level,center);
-        var frame=storm.step(grid,mode,density,bad?0xc47852:savanna?0xb99c66:0xe3c98d);
-        Benchmark.Sample sample=benchmark==null?null:benchmark.record(System.nanoTime()-begin,frame.count());
-        packet=new Packet(frame,sample);
+        Benchmark.Sample sample = benchmark == null ? null
+            : benchmark.record(System.nanoTime() - begin, dust == null ? 0 : dust.openCount() + dust.shelteredCount());
+        frame = dust == null && sample == null ? null : new Frame(dust, sample);
+    }
+
+    /** Drops the dust in the air. Grains already handed to the game's particle engine run out by themselves. */
+    private void stop() {
+        frame = null;
+        drawing = false;
+        ground.reset();
+        airDust.reset();
     }
 }

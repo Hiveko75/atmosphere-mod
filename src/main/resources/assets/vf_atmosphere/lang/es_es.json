@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "Polvo y tormentas de arena",
+  "vf_atmosphere.dust.pack": "El paquete de recursos Atmosphere dibuja el polvo y las tormentas de arena.",
+  "vf_atmosphere.dust.failed": "El polvo y las tormentas de arena se han detenido tras un error. Consulta latest.log y reinicia el juego.",
+  "vf_atmosphere.test.start": "Prueba iniciada: quédate quieto al aire libre durante un minuto. /atmosphere off la termina.",
+  "vf_atmosphere.test.done": "Prueba terminada. Los resultados están en latest.log."
+}

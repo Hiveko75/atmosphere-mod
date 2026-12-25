@@ -1,0 +1,65 @@
+package vf.atmosphere;
+
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+/** config/atmosphere.properties. Read and written on the client thread only. */
+final class Settings {
+    private final Path file = FabricLoader.getInstance().getConfigDir().resolve("atmosphere.properties");
+    boolean sandstorm = true;
+    /** Amounts from 0 to 1 (0 to 100 in the file). */
+    float stormGrains = 1, groundGrains = 1, floatingDust = 1;
+
+    void load() {
+        if (!Files.isRegularFile(file)) {
+            save();
+            return;
+        }
+        Properties p = new Properties();
+        try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            p.load(in);
+        } catch (IOException | IllegalArgumentException e) {
+            Atmosphere.LOG.warn("Could not read {}, keeping the current settings", file, e);
+            return;
+        }
+        sandstorm = !"false".equalsIgnoreCase(p.getProperty("sandstorm", "true").trim());
+        stormGrains = amount(p, "storm_grains", stormGrains);
+        groundGrains = amount(p, "ground_grains", groundGrains);
+        floatingDust = amount(p, "floating_dust", floatingDust);
+    }
+
+    private float amount(Properties p, String key, float current) {
+        String text = p.getProperty(key);
+        if (text == null) return current;
+        try {
+            float percent = Float.parseFloat(text.trim());
+            return Float.isNaN(percent) ? current : Math.max(0f, Math.min(100f, percent)) / 100f;
+        } catch (NumberFormatException e) {
+            Atmosphere.LOG.warn("{} in {} is not a number: {}", key, file, text);
+            return current;
+        }
+    }
+
+    void save() {
+        Properties p = new Properties();
+        p.setProperty("sandstorm", Boolean.toString(sandstorm));
+        p.setProperty("storm_grains", Integer.toString(Math.round(stormGrains * 100)));
+        p.setProperty("ground_grains", Integer.toString(Math.round(groundGrains * 100)));
+        p.setProperty("floating_dust", Integer.toString(Math.round(floatingDust * 100)));
+        try {
+            Files.createDirectories(file.getParent());
+            try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+                p.store(out, "Atmosphere. sandstorm: true or false. The three amounts: 0 to 100 (percent).");
+            }
+        } catch (IOException e) {
+            Atmosphere.LOG.warn("Could not write {}", file, e);
+        }
+    }
+}

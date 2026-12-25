@@ -1,0 +1,7 @@
+{
+  "vf_atmosphere.dust": "Dust and sandstorms",
+  "vf_atmosphere.dust.pack": "The Atmosphere resource pack draws the dust and sandstorms.",
+  "vf_atmosphere.dust.failed": "Dust and sandstorms stopped after an error. See latest.log, then restart the game.",
+  "vf_atmosphere.test.start": "Test started: stand still outdoors for one minute. /atmosphere off ends it.",
+  "vf_atmosphere.test.done": "Test finished. The results are in latest.log."
+}

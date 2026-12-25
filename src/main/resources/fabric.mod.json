@@ -3,10 +3,16 @@
   "id": "vf_atmosphere",
   "version": "0.1.0+26.4.1",
   "name": "Atmosphere",
-  "description": "Sandstorm prototype for Vanilla Finest. Use /atmosphere to compare GPU and hybrid dust.",
-  "authors": ["Hiveko75"],
+  "description": "Dust and sandstorms in deserts, badlands and savannas: light dust in clear weather, a storm in rain, stronger in thunder. Client-side. /atmosphere on, off or test.",
+  "authors": [
+    "Hiveko75"
+  ],
   "environment": "client",
-  "entrypoints": { "client": ["vf.atmosphere.Atmosphere"] },
+  "entrypoints": {
+    "client": [
+      "vf.atmosphere.Atmosphere"
+    ]
+  },
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "26.4.1",
