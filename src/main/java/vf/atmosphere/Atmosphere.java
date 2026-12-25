@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,6 +32,7 @@ public final class Atmosphere implements ClientModInitializer {
 
     private static final RenderStateDataKey<Frame> KEY = RenderStateDataKey.create(() -> "vf_atmosphere:dust");
     private static volatile Air air = Air.CALM;
+    private static volatile Vec3 viewer = Vec3.ZERO;
 
     private final Settings settings = new Settings();
     private final GroundEmitter ground = new GroundEmitter();
@@ -45,6 +47,11 @@ public final class Atmosphere implements ClientModInitializer {
     /** The wind and storm strength of the current tick. */
     static Air air() {
         return air;
+    }
+
+    /** Where the own player stood at the current tick. */
+    static Vec3 viewer() {
+        return viewer;
     }
 
     @Override
@@ -136,6 +143,7 @@ public final class Atmosphere implements ClientModInitializer {
         if (on) {
             Air now = Air.at(level.getGameTime(), level.getRainLevel(1f), level.getThunderLevel(1f));
             air = now;
+            viewer = client.player.position();
             ground.tick(client, level, now, settings);
             dust = airDust.tick(client, level, now, settings.floatingDust);
             drawing = true;

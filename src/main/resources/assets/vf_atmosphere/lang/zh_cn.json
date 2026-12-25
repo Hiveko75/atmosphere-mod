@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "尘土与沙尘暴由 Atmosphere 资源包绘制。",
   "vf_atmosphere.dust.failed": "尘土与沙尘暴因出错已停止。请查看 latest.log，然后重启游戏。",
   "vf_atmosphere.test.start": "测试已开始：请在户外原地站立一分钟。输入 /atmosphere off 可结束测试。",
-  "vf_atmosphere.test.done": "测试已结束。结果在 latest.log 中。"
+  "vf_atmosphere.test.done": "测试已结束。结果在 latest.log 中。",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "风：轻吹",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "风：猛吹"
 }

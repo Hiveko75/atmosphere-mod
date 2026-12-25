@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "El paquete de recursos Atmosphere dibuja el polvo y las tormentas de arena.",
   "vf_atmosphere.dust.failed": "El polvo y las tormentas de arena se han detenido tras un error. Consulta latest.log y reinicia el juego.",
   "vf_atmosphere.test.start": "Prueba iniciada: quédate quieto al aire libre durante un minuto. /atmosphere off la termina.",
-  "vf_atmosphere.test.done": "Prueba terminada. Los resultados están en latest.log."
+  "vf_atmosphere.test.done": "Prueba terminada. Los resultados están en latest.log.",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "El viento sopla suave",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "El viento sopla fuerte"
 }

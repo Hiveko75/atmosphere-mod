@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "Prach a písečné bouře vykresluje balíček modifikací Atmosphere.",
   "vf_atmosphere.dust.failed": "Prach a písečné bouře se po chybě zastavily. Podívej se do latest.log a pak restartuj hru.",
   "vf_atmosphere.test.start": "Test spuštěn: zůstaň minutu stát venku. Příkaz /atmosphere off ho ukončí.",
-  "vf_atmosphere.test.done": "Test skončil. Výsledky jsou v latest.log."
+  "vf_atmosphere.test.done": "Test skončil. Výsledky jsou v latest.log.",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "vítr fouká slabě",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "vítr fouká silně"
 }

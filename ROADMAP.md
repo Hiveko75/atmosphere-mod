@@ -13,7 +13,7 @@ The goal is to bring the atmosphere effects used in Vanilla Finest into a client
 | Step | Work | Condition for moving on |
 | --- | --- | --- |
 | 1 | Particle architecture and mandatory AsyncParticles compatibility | Verify thread ownership, bounded work and independent operation with and without AsyncParticles. Repeat the checks for every new effect. |
-| 2 | Desert sandstorms: the four kinds of grains (written 25 Dec), then tumbleweeds and wind sounds | Compare with the reference pack by eye, at rest and in motion, in clear weather, rain and thunder. Measure with `/atmosphere test` on the RTX 5090 and M5. Resolve collision and shelter defects. |
+| 2 | Desert sandstorms: the four kinds of grains, tumbleweeds and wind sounds (written 25 Dec) | Compare with the reference pack by eye, at rest and in motion, in clear weather, rain and thunder. Measure with `/atmosphere test` on the RTX 5090 and M5. Resolve collision and shelter defects. |
 | 3 | Nether haze, End haze, Overworld haze and mist | Compare density, visibility, transitions and cost in each environment, including stacked islands and dense canopy. |
 | 4 | Rain rings and bubbles, plus existing rain droplets | Check impact placement, water surfaces, particle packs and duplicate effects. |
 | 5 | Sky, fog, lighting and clouds | Check integration with Atmospherics, existing pack features and shader packs. |
@@ -37,7 +37,8 @@ The initial idea was a sky-only port to Sky Fade. The project moved to a standal
 * **Atmosphere 0.1.0** uses mod ID `vf_atmosphere`, Java 25, Fabric and Minecraft 26.4.1. Since the rewrite of 25 December it has the commands `/atmosphere`, `on`, `off` and `test`, and keeps its settings in `config/atmosphere.properties`. It is on after installing and follows the weather in deserts, badlands and savannas.
 * **Storm grains and ground grains** are ordinary particles of the game with the reference pack's rules. The game's particle engine ticks, collides, lights and draws them; AsyncParticles handles them like any other particle. They are spawned from random blocks around the player, as often as the game looks at blocks for its own effects.
 * **Dust in the air** (open and sheltered) is drawn by the mod: a spawn is recorded once and the vertex shader computes the flight. A height map of 128 × 128 columns hides open grains under roofs. The game's light map and fog apply.
-* **Not written yet:** tumbleweeds and wind sounds. The code was written from the pack's numbers and the game's own code, without Polytone's code.
+* **Tumbleweeds and wind sounds** follow the reference pack too: tumbleweeds are game particles with their own collisions, drawn as two crossed squares with the dead bush texture; the wind sounds are the pack's nine files.
+* The code was written from the pack's numbers and the game's own code, without Polytone's code.
 * **End Veil 0.1** is a separate experimental End sky pack that currently requires Skyboxify. Its procedural generator, interactive 360° preview and test pack are outside this repository. The original review recorded a continuity check across all twelve cube edges. In-game verification is still open. No sky, haze, vignette or precipitation replacement ships in this jar.
 
 ## Particle design and how it evolved
@@ -57,7 +58,7 @@ Seven of the reference pack's ten custom particle definitions already use Polyto
 | Bubbles and ordinary rain drops | Minecraft particles modified by the pack | Retain the normal Minecraft particle path and AsyncParticles eligibility |
 | Future particle rain and snow | Proposed | Test GPU simulation and rendering separately from existing droplets |
 
-Since 25 December the mod has the four grain kinds of the table as separate things: open and sheltered dust in the air on the GPU, ground and storm grains as ordinary CPU particles of the game. The GPU grains are computed from their spawn record each frame; nothing is kept on the device. Tumbleweeds are still missing.
+Since 25 December the mod has the four grain kinds of the table as separate things: open and sheltered dust in the air on the GPU, ground and storm grains and tumbleweeds as ordinary CPU particles of the game. The GPU grains are computed from their spawn record each frame; nothing is kept on the device.
 
 ### Sandstorm physics and cost controls
 

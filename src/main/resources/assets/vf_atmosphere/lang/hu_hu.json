@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "A port és a homokvihart az Atmosphere forráscsomag rajzolja.",
   "vf_atmosphere.dust.failed": "A por és a homokvihar hiba miatt leállt. Nézd meg a latest.log fájlt, majd indítsd újra a játékot.",
   "vf_atmosphere.test.start": "A teszt elindult: állj egy helyben a szabadban egy percig. A /atmosphere off leállítja.",
-  "vf_atmosphere.test.done": "A teszt véget ért. Az eredmények a latest.log fájlban vannak."
+  "vf_atmosphere.test.done": "A teszt véget ért. Az eredmények a latest.log fájlban vannak.",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "Gyenge szél fúj",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "Erős szél fúj"
 }

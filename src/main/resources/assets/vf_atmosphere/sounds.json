@@ -1,0 +1,21 @@
+{
+  "sandstorm.soft_wind": {
+    "sounds": [
+      "vf_atmosphere:sandstorm/soft1",
+      "vf_atmosphere:sandstorm/soft2",
+      "vf_atmosphere:sandstorm/soft3",
+      "vf_atmosphere:sandstorm/soft4",
+      "vf_atmosphere:sandstorm/soft5",
+      "vf_atmosphere:sandstorm/soft6"
+    ],
+    "subtitle": "subtitles.vf_atmosphere.sandstorm.soft_wind"
+  },
+  "sandstorm.strong_wind": {
+    "sounds": [
+      "vf_atmosphere:sandstorm/strong1",
+      "vf_atmosphere:sandstorm/strong2",
+      "vf_atmosphere:sandstorm/strong3"
+    ],
+    "subtitle": "subtitles.vf_atmosphere.sandstorm.strong_wind"
+  }
+}

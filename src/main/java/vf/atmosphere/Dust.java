@@ -14,8 +14,11 @@ import java.util.Map;
 final class Dust {
     private Dust() {}
 
-    /** A block that the wind lifts grains from. Chances are per random block tick at full storm. */
-    record Source(float ground, float storm, float red, float green, float blue, boolean savannaOnly) {}
+    /**
+     * A block that the wind lifts grains from. Chances are per random block tick at full storm. Tumbleweeds start
+     * on sand and red sand only.
+     */
+    record Source(float ground, float storm, float red, float green, float blue, boolean savannaOnly, boolean tumbleweeds) {}
 
     private static final Map<Block, Source> SOURCES = new IdentityHashMap<>();
     private static final float[][] IN_THE_AIR = {
@@ -26,11 +29,11 @@ final class Dust {
     };
 
     static {
-        Source sand = new Source(0.288f, 0.56f, 0.82f, 0.729f, 0.541f, false);
+        Source sand = new Source(0.288f, 0.56f, 0.82f, 0.729f, 0.541f, false, true);
         SOURCES.put(Blocks.SAND, sand);
         SOURCES.put(Blocks.SUSPICIOUS_SAND, sand);
-        SOURCES.put(Blocks.RED_SAND, new Source(0.288f, 0.56f, 0.745f, 0.439f, 0.275f, false));
-        SOURCES.put(Blocks.COARSE_DIRT, new Source(0.23f, 0.448f, 0.69f, 0.549f, 0.376f, false));
+        SOURCES.put(Blocks.RED_SAND, new Source(0.288f, 0.56f, 0.745f, 0.439f, 0.275f, false, true));
+        SOURCES.put(Blocks.COARSE_DIRT, new Source(0.23f, 0.448f, 0.69f, 0.549f, 0.376f, false, false));
         terracotta(Blocks.TERRACOTTA, 0.659f, 0.431f, 0.322f);
         terracotta(Blocks.DYED_TERRACOTTA.white(), 0.804f, 0.706f, 0.627f);
         terracotta(Blocks.DYED_TERRACOTTA.lightGray(), 0.627f, 0.525f, 0.478f);
@@ -38,11 +41,11 @@ final class Dust {
         terracotta(Blocks.DYED_TERRACOTTA.red(), 0.627f, 0.345f, 0.275f);
         terracotta(Blocks.DYED_TERRACOTTA.orange(), 0.69f, 0.408f, 0.243f);
         terracotta(Blocks.DYED_TERRACOTTA.yellow(), 0.745f, 0.573f, 0.314f);
-        SOURCES.put(Blocks.GRASS_BLOCK, new Source(0.13f, 0.252f, 0.722f, 0.596f, 0.384f, true));
+        SOURCES.put(Blocks.GRASS_BLOCK, new Source(0.13f, 0.252f, 0.722f, 0.596f, 0.384f, true, false));
     }
 
     private static void terracotta(Block block, float red, float green, float blue) {
-        SOURCES.put(block, new Source(0.202f, 0.392f, red, green, blue, false));
+        SOURCES.put(block, new Source(0.202f, 0.392f, red, green, blue, false, false));
     }
 
     static Source source(Block block) {

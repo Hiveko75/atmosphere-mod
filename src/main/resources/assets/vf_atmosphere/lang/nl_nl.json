@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "Het bronpakket Atmosphere tekent het stof en de zandstormen.",
   "vf_atmosphere.dust.failed": "Stof en zandstormen zijn na een fout gestopt. Bekijk latest.log en start het spel opnieuw.",
   "vf_atmosphere.test.start": "Test gestart: blijf een minuut buiten stilstaan. /atmosphere off beëindigt de test.",
-  "vf_atmosphere.test.done": "Test voltooid. De resultaten staan in latest.log."
+  "vf_atmosphere.test.done": "Test voltooid. De resultaten staan in latest.log.",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "Wind waait zacht",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "Wind waait hard"
 }

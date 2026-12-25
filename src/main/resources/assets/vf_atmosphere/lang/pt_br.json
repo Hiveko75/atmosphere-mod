@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "O pacote de recursos Atmosphere desenha a poeira e as tempestades de areia.",
   "vf_atmosphere.dust.failed": "A poeira e as tempestades de areia pararam após um erro. Veja o latest.log e reinicie o jogo.",
   "vf_atmosphere.test.start": "Teste iniciado: fique parado ao ar livre por um minuto. /atmosphere off encerra o teste.",
-  "vf_atmosphere.test.done": "Teste concluído. Os resultados estão no latest.log."
+  "vf_atmosphere.test.done": "Teste concluído. Os resultados estão no latest.log.",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "Vento sopra fraco",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "Vento sopra forte"
 }

@@ -1,0 +1,14 @@
+Sandstorm wind sounds (assets/vf_atmosphere/sounds/sandstorm/*.ogg)
+
+The nine sound files are cut from two sound effects on Pixabay, used under the Pixabay Content License
+(https://pixabay.com/service/license-summary/):
+
+- soft1.ogg to soft6.ogg: "Wind Blowing" by SoundReality
+  https://pixabay.com/sound-effects/nature-wind-blowing-457954/
+  soft2 to soft6 are the parts from 0.01 s to 35.23 s in steps of about 7.04 s, soft1 the rest up to the end (42.74 s).
+- strong1.ogg to strong3.ogg: "Strong desert Wind" by VectorBy
+  https://pixabay.com/sound-effects/nature-strong-desert-wind-155416/
+  strong1 2.54-8.47 s, strong2 8.51-14.10 s, strong3 14.16-20.39 s.
+
+Changes made for the Atmosphere resource pack, from which this mod takes the files: cut into these parts, mixed to mono, faded in and out over 0.4 to 0.7 seconds at the
+cuts, saved as Ogg Vorbis at 48 kHz (tools/make_wind_sounds.py). The loudness is the original's.

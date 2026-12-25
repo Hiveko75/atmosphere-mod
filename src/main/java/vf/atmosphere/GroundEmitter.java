@@ -9,18 +9,27 @@ import net.minecraft.core.Holder;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Lifts grains off the ground. Each tick it looks at random blocks around the player, as often and as far as the
- * game does for its own block effects (667 blocks within 16 and 667 within 32 blocks), and lets sand, red sand,
- * terracotta, coarse dirt and savanna grass under open sky give off grains. Client thread only.
+ * Lifts grains off the ground, starts tumbleweeds and plays the wind. Each tick it looks at random blocks around
+ * the player, as often and as far as the game does for its own block effects (667 blocks within 16 and 667 within
+ * 32 blocks), and lets sand, red sand, terracotta, coarse dirt and savanna grass under open sky do their part.
+ * Client thread only.
  */
 final class GroundEmitter {
     private static final Identifier SPRITE = Identifier.parse("vf_atmosphere:dust");
+    private static final Identifier DEAD_BUSH = Identifier.withDefaultNamespace("block/dead_bush");
+    private static final Identifier SOFT_WIND = Identifier.parse("vf_atmosphere:sandstorm.soft_wind");
+    private static final Identifier STRONG_WIND = Identifier.parse("vf_atmosphere:sandstorm.strong_wind");
+    private static final SoundEvent SOFT = SoundEvent.createVariableRangeEvent(SOFT_WIND);
+    private static final SoundEvent STRONG = SoundEvent.createVariableRangeEvent(STRONG_WIND);
     private static final int TRIES = 667;
 
     private final RandomSource random = RandomSource.create();
@@ -28,6 +37,8 @@ final class GroundEmitter {
     private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
     private boolean near;
     private boolean warned;
+    private boolean windSounds;
+    private TextureAtlasSprite bush;
     private int untilLook;
 
     void reset() {
@@ -36,7 +47,6 @@ final class GroundEmitter {
     }
 
     void tick(Minecraft client, ClientLevel level, Air air, Settings settings) {
-        if (settings.stormGrains <= 0 && settings.groundGrains <= 0) return;
         int px = client.player.getBlockX(), py = client.player.getBlockY(), pz = client.player.getBlockZ();
         if (--untilLook <= 0) {
             untilLook = 20;
@@ -50,6 +60,9 @@ final class GroundEmitter {
             warned = true;
             return;
         }
+        bush = air.thunder() > 0.5f ? client.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(DEAD_BUSH) : null;
+        windSounds = client.getSoundManager().getSoundEvent(SOFT_WIND) != null
+            && client.getSoundManager().getSoundEvent(STRONG_WIND) != null;
         Vec3 eye = client.gameRenderer.mainCamera().position();
         ParticleStatus amount = client.options.particles().get();
         double x = client.player.getX(), z = client.player.getZ();
@@ -87,7 +100,7 @@ final class GroundEmitter {
         float storm = air.storm(), thunder = air.thunder();
 
         double chance = source.ground() * storm * settings.groundGrains * weight(downwind, 30 * speed);
-        if (chance > 0 && random.nextDouble() < chance && open(level)) {
+        if (chance > 0 && random.nextDouble() < chance && free(level, 3, 8)) {
             int count = Mth.floor(1 + 1.5 * thunder + random.nextDouble());
             double swirl = air.swirl(cx, cz);
             float shade = air.shade(cx, cy, cz);
@@ -102,33 +115,57 @@ final class GroundEmitter {
         }
 
         chance = source.storm() * (0.03 + 0.6 * storm + 0.35 * thunder) * settings.stormGrains * weight(downwind, 60 * speed);
-        if (chance > 0 && random.nextDouble() < chance && open(level)) {
+        if (chance > 0 && random.nextDouble() < chance && free(level, 3, 8)) {
             double x = cx + between(-0.5, 0.5), y = cy + between(1.5, 13), z = cz + between(-0.5, 0.5);
             probe.set(Mth.floor(x), Mth.floor(y), Mth.floor(z));
-            if (!wanted(amount) || eye.distanceToSqr(x, y, z) > 1024 || !level.canSeeSky(probe)) return;
-            double swirl = air.swirl(cx, cz);
-            float shade = air.shade(x, y, z);
-            float[] colour = Dust.inTheAir(level.getBiome(probe));
-            client.particleEngine.add(new Grain.InStorm(level, x, y, z,
-                air.flowX(swirl) * between(0.75, 1), between(-0.004, 0.004), air.flowZ(swirl) * between(0.75, 1), sprite,
-                tint(colour[0], shade), tint(colour[1], shade), tint(colour[2], shade),
-                (float) between(55, 100) * air.calm()));
+            if (wanted(amount) && eye.distanceToSqr(x, y, z) <= 1024 && level.canSeeSky(probe)) {
+                double swirl = air.swirl(cx, cz);
+                float shade = air.shade(x, y, z);
+                float[] colour = Dust.inTheAir(level.getBiome(probe));
+                client.particleEngine.add(new Grain.InStorm(level, x, y, z,
+                    air.flowX(swirl) * between(0.75, 1), between(-0.004, 0.004), air.flowZ(swirl) * between(0.75, 1), sprite,
+                    tint(colour[0], shade), tint(colour[1], shade), tint(colour[2], shade),
+                    (float) between(55, 100) * air.calm()));
+            }
+        }
+
+        // Tumbleweeds: in a thunderstorm, on sand and red sand of deserts and badlands, never two close together.
+        if (source.tumbleweeds() && bush != null && !Dust.savanna(biome) && random.nextDouble() < 0.0012 * thunder
+                && free(level, 1, 8)) {
+            double x = cx + between(-0.3, 0.3), y = cy + 0.6, z = cz + between(-0.3, 0.3);
+            if (wanted(amount) && eye.distanceToSqr(x, y, z) <= 1024 && !Tumbleweed.near(x, y, z, level.getGameTime())) {
+                client.particleEngine.add(new Tumbleweed(level, x, y, z, bush));
+            }
+        }
+
+        // The wind: soft in rain, strong in thunder; dry grass rustles now and then in clear weather.
+        if (windSounds && storm >= 0.7f && thunder <= 0.5f && random.nextFloat() < 0.02f && free(level, 2, 2)) {
+            level.playLocalSound(cx + between(-0.5, 0.5), cy + between(1, 4), cz + between(-0.5, 0.5), SOFT,
+                SoundSource.WEATHER, 0.7f, 1f, false);
+        }
+        if (windSounds && thunder > 0.5f && random.nextFloat() < 0.02f && free(level, 2, 2)) {
+            level.playLocalSound(cx + between(-0.5, 0.5), cy + between(1, 4), cz + between(-0.5, 0.5), STRONG,
+                SoundSource.WEATHER, 0.3f, 1f, false);
+        }
+        if (storm < 0.05f && random.nextFloat() < 0.0008f && free(level, 2, 2)) {
+            level.playLocalSound(cx + between(-0.5, 0.5), cy + 1, cz + between(-0.5, 0.5), SoundEvents.DRY_GRASS,
+                SoundSource.AMBIENT, 1f, 1f, false);
         }
     }
 
-    private static double weight(double downwind, double drift) {
-        return Math.clamp((30 - drift - downwind) / 8, 0, 1) * (1 + drift / 40);
-    }
-
-    /** Open sky above the block and free air from three to eight blocks up. */
-    private boolean open(ClientLevel level) {
+    /** Open sky above the block and free air in the blocks from..to above it. */
+    private boolean free(ClientLevel level, int from, int to) {
         probe.set(pos.getX(), pos.getY() + 1, pos.getZ());
         if (!level.canSeeSky(probe)) return false;
-        for (int up = 3; up <= 8; up++) {
+        for (int up = from; up <= to; up++) {
             probe.setY(pos.getY() + up);
             if (!level.isEmptyBlock(probe)) return false;
         }
         return true;
+    }
+
+    private static double weight(double downwind, double drift) {
+        return Math.clamp((30 - drift - downwind) / 8, 0, 1) * (1 + drift / 40);
     }
 
     /**

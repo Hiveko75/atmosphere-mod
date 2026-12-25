@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "Il pacchetto di risorse Atmosphere disegna la polvere e le tempeste di sabbia.",
   "vf_atmosphere.dust.failed": "La polvere e le tempeste di sabbia si sono fermate dopo un errore. Controlla latest.log, poi riavvia il gioco.",
   "vf_atmosphere.test.start": "Test avviato: resta fermo all'aperto per un minuto. /atmosphere off lo termina.",
-  "vf_atmosphere.test.done": "Test terminato. I risultati sono in latest.log."
+  "vf_atmosphere.test.done": "Test terminato. I risultati sono in latest.log.",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "Il vento soffia piano",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "Il vento soffia forte"
 }

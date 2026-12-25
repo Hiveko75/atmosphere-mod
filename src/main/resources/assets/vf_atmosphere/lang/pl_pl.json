@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "Pył i burze piaskowe rysuje paczka zasobów Atmosphere.",
   "vf_atmosphere.dust.failed": "Pył i burze piaskowe zatrzymały się po błędzie. Sprawdź latest.log, a potem uruchom grę ponownie.",
   "vf_atmosphere.test.start": "Test rozpoczęty: stój w miejscu na zewnątrz przez minutę. /atmosphere off kończy test.",
-  "vf_atmosphere.test.done": "Test zakończony. Wyniki są w latest.log."
+  "vf_atmosphere.test.done": "Test zakończony. Wyniki są w latest.log.",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "Wiatr wieje lekko",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "Wiatr wieje mocno"
 }

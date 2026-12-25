@@ -13,6 +13,8 @@ The sandstorm was rewritten to follow the reference pack's storm (see [README.md
 | The texts of the 17 language files with `check_terms.py` | 0 errors, 0 warnings |
 | AsyncParticles 26.4.2.0, read from its classes | it keeps the game's particle limits, and uses its fast drawing only for particles that do not override the drawing methods, which these grains do not |
 
+Tumbleweeds and wind sounds (added later the same day) compile; the tumbleweed's rules were worked through by hand on flat ground and at a step (about 0.2 blocks per tick, hops up to 0.7 blocks, climbs a block). Hiveko tried test build 1 (the grains, before tumbleweeds and sounds) in the game: "looks promising".
+
 Not checked: anything on screen in the game, both graphics back ends, frame times, shader packs, the storm next to Atmospherics, multiplayer.
 
 The measurements below were made with the first prototype (source `fe70f21`), which drew one simplified kind of grain in two modes. They say nothing about the rewrite.

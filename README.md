@@ -24,7 +24,11 @@ See the [project roadmap](ROADMAP.md) for what comes next.
 - Grains are single pixels of a block texture. Those in the air take the colour of their biome (desert, badlands,
   wooded badlands, savanna) with a little variation. All of them are lit by the game's light and fade into its fog.
 
-Not in this version: tumbleweeds, wind sounds, and the pack's other effects (haze, rain rings, sky, fog, clouds).
+- **Tumbleweeds.** In a thunderstorm, dead bushes roll with the wind over sand and red sand in deserts and
+  badlands: at most eight at a time, never two close together. They use the game's dead bush texture.
+- **Wind.** A soft wind sounds in rain, a strong one in thunder; in clear weather dry grass rustles now and then.
+
+Not in this version: the pack's other effects (haze, rain rings, sky, fog, clouds).
 
 ## Settings
 
@@ -56,10 +60,10 @@ render calls and include the whole game. The tick time covers only this mod's ow
 
 ## How it works
 
-Storm grains and ground grains are ordinary particles of the game. The mod creates them on the client tick and hands
-them to the game's particle engine, which ticks, lights and draws them and collides them with blocks. They override
-none of the game's drawing methods, so AsyncParticles can use its fast drawing for them, and they count against
-limits of their own (1,680 storm grains, 1,600 ground grains) through the game's particle limit. To find the blocks
+Storm grains, ground grains and tumbleweeds are ordinary particles of the game. The mod creates them on the client tick and hands
+them to the game's particle engine, which ticks, lights and draws them and collides them with blocks. The grains
+override none of the game's drawing methods, so AsyncParticles can use its fast drawing for them, and they count
+against limits of their own (1,680 storm grains, 1,600 ground grains, 8 tumbleweeds) through the game's particle limit. To find the blocks
 that give off grains, the mod looks at random blocks around the player each tick, as often and as far as the game
 does for its own block effects.
 
@@ -85,4 +89,10 @@ Run `java Build.java` at the repository root with the JDK 25 tools on PATH. The 
 ModrinthApp installation with version `26.4.1-0.20.1` and Fabric API. It searches the standard Windows and macOS
 locations. For a custom location use `java Build.java "/path/to/ModrinthApp" "/path/to/fabric-api-0.170.0+26.4.1.jar"`.
 It compiles, runs the checks in `TestDust` with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
-Only Atmosphere's code, shader, texture, texts and metadata go into that jar.
+Only Atmosphere's code, shader, texture, sounds, texts and metadata go into that jar.
+
+## Sounds
+
+The nine wind sounds are cut from two Pixabay sound effects, "Wind Blowing" by SoundReality and "Strong desert
+Wind" by VectorBy, used under the Pixabay Content License. Details are in
+[LICENSE-Pixabay-sounds.txt](src/main/resources/LICENSE-Pixabay-sounds.txt), which is also in the jar.

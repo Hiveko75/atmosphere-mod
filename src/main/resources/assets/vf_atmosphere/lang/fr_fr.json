@@ -3,5 +3,7 @@
   "vf_atmosphere.dust.pack": "Le pack de ressources Atmosphere dessine la poussière et les tempêtes de sable.",
   "vf_atmosphere.dust.failed": "La poussière et les tempêtes de sable se sont arrêtées après une erreur. Consultez latest.log, puis redémarrez le jeu.",
   "vf_atmosphere.test.start": "Test lancé : restez immobile à l'extérieur pendant une minute. /atmosphere off l'arrête.",
-  "vf_atmosphere.test.done": "Test terminé. Les résultats sont dans latest.log."
+  "vf_atmosphere.test.done": "Test terminé. Les résultats sont dans latest.log.",
+  "subtitles.vf_atmosphere.sandstorm.soft_wind": "Le vent souffle doucement",
+  "subtitles.vf_atmosphere.sandstorm.strong_wind": "Le vent souffle fort"
 }
