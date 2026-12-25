@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "水色气泡",
   "config.vf_atmosphere.bubbles.tooltip": "气泡呈现所在生物群系的水色。关：游戏自带的气泡。",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "带有缓缓飘动的星云和闪烁星星的末地天空。安装了Essential时，天空静止不动。关：游戏自带的末地天空。",
+  "config.vf_atmosphere.end_veil.tooltip": "带有缓缓飘动的星云和闪烁星星的末地天空。关：游戏自带的末地天空。",
   "config.vf_atmosphere.atmospherics_preset": "Atmospherics设置",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "进入世界时，模组Atmospherics会采用此资源包的设置，每个新版本一次。它们会替换你自己的设置。在Atmospherics中加载预设后，可能会再次发生。关：此资源包不会改动Atmospherics的设置，但其他资源包中的预设仍可能改变它们。",
   "vf_atmosphere.dust.pack": "尘土与沙尘暴由 Atmosphere 资源包绘制。",

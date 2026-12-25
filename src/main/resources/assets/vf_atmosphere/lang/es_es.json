@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Burbujas del color del agua",
   "config.vf_atmosphere.bubbles.tooltip": "Las burbujas toman el color del agua del bioma en el que están. NO: las burbujas del propio juego.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "Un cielo del End con nebulosas a la deriva y estrellas que titilan. Si tienes Essential instalado, no se mueve. NO: el cielo del End del propio juego.",
+  "config.vf_atmosphere.end_veil.tooltip": "Un cielo del End con nebulosas a la deriva y estrellas que titilan. NO: el cielo del End del propio juego.",
   "config.vf_atmosphere.atmospherics_preset": "Ajustes de Atmospherics",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "El mod Atmospherics toma los ajustes de este paquete al entrar en un mundo, una vez por cada versión nueva. Sustituyen a tus propios ajustes. Puede volver a ocurrir después de cargar un ajuste predefinido en Atmospherics. NO: este paquete no toca tus ajustes de Atmospherics, pero los ajustes predefinidos de otros paquetes de recursos aún pueden cambiarlos.",
   "vf_atmosphere.dust.pack": "El paquete de recursos Atmosphere dibuja el polvo y las tormentas de arena.",

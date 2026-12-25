@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Water-coloured bubbles",
   "config.vf_atmosphere.bubbles.tooltip": "Bubbles take the water colour of the biome they are in. Off: the game's own bubbles.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "An End sky with drifting nebulae and twinkling stars. It stands still while Essential is installed. Off: the game's own End sky.",
+  "config.vf_atmosphere.end_veil.tooltip": "An End sky with drifting nebulae and twinkling stars. Off: the game's own End sky.",
   "config.vf_atmosphere.atmospherics_preset": "Settings for Atmospherics",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "The mod Atmospherics takes over this pack's settings when you join a world, once for each new version of them. They replace your own settings there. This can happen again after you load a preset in Atmospherics. Off: this pack leaves your Atmospherics settings as they are, but presets in other resource packs can still change them.",
   "vf_atmosphere.dust.pack": "The Atmosphere resource pack draws the dust and sandstorms.",

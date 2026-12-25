@@ -8,7 +8,8 @@
     "BubbleParticleMixin",
     "BubblePopParticleMixin",
     "WaterCurrentDownParticleMixin",
-    "WaterDropParticleMixin"
+    "WaterDropParticleMixin",
+    "SkyRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

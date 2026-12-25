@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Bubliny v barvě vody",
   "config.vf_atmosphere.bubbles.tooltip": "Bubliny dostanou barvu vody biomu, ve kterém jsou. NE: bubliny ze hry.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "Obloha Endu s plujícími mlhovinami a třpytícími se hvězdami. Pokud máš nainstalovaný mod Essential, nehýbe se. NE: obloha Endu ze hry.",
+  "config.vf_atmosphere.end_veil.tooltip": "Obloha Endu s plujícími mlhovinami a třpytícími se hvězdami. NE: obloha Endu ze hry.",
   "config.vf_atmosphere.atmospherics_preset": "Nastavení pro Atmospherics",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "Mod Atmospherics převezme nastavení tohoto balíčku při vstupu do světa, každou novou verzi jednou. Nahradí tvé vlastní nastavení. Po načtení předvolby v Atmospherics se to může stát znovu. NE: tento balíček nechá nastavení Atmospherics být, ale předvolby v jiných balíčcích modifikací je stále mohou změnit.",
   "vf_atmosphere.dust.pack": "Prach a písečné bouře vykresluje balíček modifikací Atmosphere.",

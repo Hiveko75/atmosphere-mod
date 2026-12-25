@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Su renginde kabarcıklar",
   "config.vf_atmosphere.bubbles.tooltip": "Kabarcıklar bulundukları biyomun su rengini alır. KAPALI: oyunun kendi kabarcıkları.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "Süzülen bulutsular ve göz kırpan yıldızlarla dolu bir End gökyüzü. Essential yüklüyse hareket etmez. KAPALI: oyunun kendi End gökyüzü.",
+  "config.vf_atmosphere.end_veil.tooltip": "Süzülen bulutsular ve göz kırpan yıldızlarla dolu bir End gökyüzü. KAPALI: oyunun kendi End gökyüzü.",
   "config.vf_atmosphere.atmospherics_preset": "Atmospherics ayarları",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "Atmospherics modu bir dünyaya girdiğinde bu paketin ayarlarını alır, her yeni sürümü bir kez. Bunlar kendi ayarlarının yerine geçer. Atmospherics'te bir hazır ayar yüklediğinde bu tekrar olabilir. KAPALI: Bu paket Atmospherics ayarlarına dokunmaz, ancak diğer kaynak paketlerindeki hazır ayarlar onları yine de değiştirebilir.",
   "vf_atmosphere.dust.pack": "Toz ve kum fırtınalarını Atmosphere kaynak paketi çiziyor.",

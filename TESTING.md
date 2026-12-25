@@ -17,6 +17,47 @@ Tumbleweeds and wind sounds (added later the same day) compile; the tumbleweed's
 
 Rain rings, rain look, bubbles and End Veil (added the same day) compile. Each of the five mixins was compared with its target: every target class has exactly one constructor and the handler's parameters match it. Every texture named by the mod's resource packs is in them. Not tried in the game.
 
+### Native End Veil
+
+The native mod replaces only the pipeline argument in Minecraft 26.4.1's existing End sky cube draw.
+It no longer supplies the shared `position_tex_color` shader or the Essential no-clock overlay.
+The standalone Atmosphere resource pack is unchanged and must be tested separately.
+
+Local checks (JDK 25.0.5.1, original Minecraft 26.4.1 client, Fabric Loader 0.20.1,
+Fabric API 0.170.1, Mod Menu 22.0.0-rc.3):
+
+- `java Build.java` compiled the entire mod and ran `TestDust` and `TestEndVeil` successfully.
+- `TestEndVeil` compares the pipeline render state and bind groups with the game's END_SKY pipeline
+  and checks that the targeted bytecode has exactly one matching invocation.
+- The optional `TestEndVeil --shaders` uses the actual game's compiler and SPIR-V reflection with
+  both depth conventions; it accepted both shaders and the Globals, Projection and DynamicTransforms bindings.
+  No real graphics device/pipeline was created by this check.
+- `tools/compare_end_veil.py` compared both actual GLSL programs on Mesa llvmpipe at 128x128,
+  at four clock phases, on all six faces, with a non-white ColorModulator.
+  All 1,572,864 RGBA channels matched exactly. This is an offscreen parity check, not gameplay.
+
+Still to verify in the game, on a disposable Creative copy: resource reloads/toggling and startup with
+End Veil on/off; End after boss fog clears; same animation and camera; menus and portals; Essential;
+Skyboxify/Atmospherics with no other End sky; Iris with shaders disabled and enabled; OpenGL and Vulkan.
+Check the full crash log if any pipeline fails. No gameplay or installed profile was changed for this patch.
+
+Checked again on Linux before the patch went in (JDK 25, Minecraft 26.4.1 client, Fabric API 0.169.5 modules,
+Mod Menu 22.0.0-rc.1, MixinExtras 0.5.5 from Fabric Loader 0.20.1):
+
+- The mod and both tests compile; `TestDust`, `TestEndVeil` and `TestEndVeil --shaders` pass.
+- `tools/compare_end_veil.py`: 24 comparisons, none of 1,572,864 channels differ.
+- Built for Vulkan the way the game does it (shaderc, Vulkan 1.2, no optimising), both shaders pass `spirv-val`. Drawn
+  through Vulkan on Mesa's software driver, the sky matches the old shader drawn through OpenGL in 56 views at four
+  times of day (largest difference 1 of 255).
+- When the pipeline cannot be compiled the game throws from `RenderSystem.getCompiledPipeline` (read in the game's
+  code), so the catch in the hook does lead back to the game's own sky.
+- Of 53 mods of the 26.4.1 Creative pack looked at (Iris, Sodium, Atmospherics, Skyboxify, Axiom and Presentation
+  Tweaks among them), none hooks the same call. Skyboxify injects around the call of `renderEndSky` from outside.
+
+**Still open: the star tables.** Built for Vulkan, the two tables (25.6 KB) are filled in again for every pixel unless
+the graphics driver removes that. The software driver does not: 695 ms for a 640 x 360 picture against 25 ms through
+OpenGL. Whether NVIDIA's driver or the Mac's does is not known. End Veil has not been seen in the game at all.
+
 Not checked: anything on screen in the game, both graphics back ends, frame times, shader packs, the storm next to Atmospherics, multiplayer.
 
 The measurements below were made with the first prototype (source `fe70f21`), which drew one simplified kind of grain in two modes. They say nothing about the rewrite.

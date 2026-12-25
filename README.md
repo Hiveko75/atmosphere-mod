@@ -34,9 +34,9 @@ See the [project roadmap](ROADMAP.md) for what comes next.
   drops, more of them the harder it rains.
 - **Rain look.** Slimmer, lighter rain streaks, and rain drops in a colour per biome (greenish in swamps).
 - **Water-coloured bubbles.** Bubbles take the water colour of the biome they are in.
-- **End Veil.** An End sky with drifting nebulae and twinkling stars. It stands still while Essential is installed.
+- **End Veil.** An End sky with drifting nebulae and twinkling stars. It is rendered natively, with its own shader pipeline, including when Essential is installed. Iris shader packs take priority.
 
-Not in this version: haze in the Nether, the End and the Overworld, and the pack's sky, fog and clouds.
+Not in this version: haze in the Nether, the End and the Overworld, and the pack's Overworld sky, fog and clouds.
 
 ## Settings
 
@@ -55,10 +55,16 @@ The storm is on after installing. The settings screen opens from Mod Menu's Conf
 | End Veil | on, off | resource pack inside the mod |
 | Settings for Atmospherics | on, off | resource pack inside the mod, off at first |
 
-Four parts are textures, shaders or settings more than code, so the mod carries them as resource packs of its own.
+Rain look, bubbles and Atmospherics settings are carried as resource packs of their own. End Veil keeps the same
+built-in pack ID as its on/off switch; the mod's named sky shader is always available, but runs only when that
+switch is on.
 Their switches on the settings screen put them into, or take them out of, the game's resource pack list and reload
 the packs; they can also be switched in the game's Resource Packs screen. Everything but the Atmospherics settings
 is on after installing.
+
+End Veil changes only the End sky draw, not the shared vanilla shaders or the portal texture. It uses the same
+procedural artwork and normalized game clock as the animated resource pack. Test the native and resource-pack
+versions separately; an independently enabled resource pack can still replace the shared vanilla shaders.
 
 **Settings for Atmospherics** is only shown while the mod Atmospherics is installed. The mod carries the Atmosphere
 pack's settings for Atmospherics as a resource pack of its own, off at first. Switching it on puts that pack into

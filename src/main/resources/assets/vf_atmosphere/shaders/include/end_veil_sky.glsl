@@ -1,7 +1,7 @@
 #ifndef END_VEIL_SKY_GLSL
 #define END_VEIL_SKY_GLSL
 
-#include <end_veil:veil_tables.glsl>
+#include <vf_atmosphere:end_veil_tables.glsl>
 
 // Port of the original End Veil atlas generator. All offsets are zero at
 // phase 0. Sample the sphere directly so no portal texture is replaced.

@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Bąbelki w kolorze wody",
   "config.vf_atmosphere.bubbles.tooltip": "Bąbelki przyjmują kolor wody biomu, w którym się znajdują. Wył.: bąbelki z gry.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "Niebo Endu z dryfującymi mgławicami i migoczącymi gwiazdami. Po zainstalowaniu moda Essential jest nieruchome. Wył.: niebo Endu z gry.",
+  "config.vf_atmosphere.end_veil.tooltip": "Niebo Endu z dryfującymi mgławicami i migoczącymi gwiazdami. Wył.: niebo Endu z gry.",
   "config.vf_atmosphere.atmospherics_preset": "Ustawienia Atmospherics",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "Mod Atmospherics przejmuje ustawienia tej paczki po wejściu do świata, raz dla każdej nowej wersji. Zastępują one twoje własne ustawienia. Może się to powtórzyć po wczytaniu szablonu w Atmospherics. Wył.: ta paczka nie zmienia ustawień Atmospherics, ale szablony z innych paczek zasobów nadal mogą je zmienić.",
   "vf_atmosphere.dust.pack": "Pył i burze piaskowe rysuje paczka zasobów Atmosphere.",

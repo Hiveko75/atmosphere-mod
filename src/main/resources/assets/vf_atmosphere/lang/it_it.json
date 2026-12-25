@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Bolle del colore dell'acqua",
   "config.vf_atmosphere.bubbles.tooltip": "Le bolle prendono il colore dell'acqua del bioma in cui si trovano. No: le bolle del gioco.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "Un cielo dell'End con nebulose alla deriva e stelle scintillanti. Se hai installato Essential, resta fermo. No: il cielo dell'End del gioco.",
+  "config.vf_atmosphere.end_veil.tooltip": "Un cielo dell'End con nebulose alla deriva e stelle scintillanti. No: il cielo dell'End del gioco.",
   "config.vf_atmosphere.atmospherics_preset": "Impostazioni di Atmospherics",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "La mod Atmospherics riprende le impostazioni di questo pacchetto quando entri in un mondo, una volta per ogni nuova versione. Sostituiscono le tue impostazioni. Può succedere di nuovo dopo aver caricato un preset in Atmospherics. No: questo pacchetto lascia invariate le tue impostazioni di Atmospherics, ma i preset di altri pacchetti di risorse possono ancora cambiarle.",
   "vf_atmosphere.dust.pack": "Il pacchetto di risorse Atmosphere disegna la polvere e le tempeste di sabbia.",

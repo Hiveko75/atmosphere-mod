@@ -77,16 +77,19 @@ public final class Atmosphere implements ClientModInitializer {
         LOG.info("Atmosphere 0.1.0, dust and sandstorms {}, AsyncParticles {}", settings.sandstorm ? "on" : "off",
             FabricLoader.getInstance().getModContainer("asyncparticles")
                 .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("absent"));
-        // The parts that are textures, shaders and settings ship as resource packs inside the mod, so each can be
-        // switched from the settings screen or the game's Resource Packs screen.
+        // Textures and presets ship as resource packs inside the mod. End Veil uses its existing pack as a
+        // switch only, so all four can be switched from either settings screen.
         FabricLoader.getInstance().getModContainer("vf_atmosphere").ifPresent(mod -> {
             pack(mod, Water.RAIN_LOOK, "rain", PackActivationType.DEFAULT_ENABLED);
             pack(mod, Water.BUBBLES, "bubbles", PackActivationType.DEFAULT_ENABLED);
-            pack(mod, Water.END_VEIL, "end_veil", PackActivationType.DEFAULT_ENABLED);
+            pack(mod, EndVeilRenderer.PACK_ID, "end_veil", PackActivationType.DEFAULT_ENABLED);
             pack(mod, ATMOSPHERICS_PRESET, "atmospherics_preset", PackActivationType.NORMAL);
         });
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.parse("vf_atmosphere:settings"),
-            (ResourceManagerReloadListener) manager -> packsLoaded = true);
+            (ResourceManagerReloadListener) manager -> {
+                EndVeilRenderer.reload(manager);
+                packsLoaded = true;
+            });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> dispatcher.register(
             literal("atmosphere").executes(c -> {
                 settings.load();

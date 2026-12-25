@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "水色氣泡",
   "config.vf_atmosphere.bubbles.tooltip": "氣泡會呈現所在生態域的水色。關閉：遊戲本身的氣泡。",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "帶有緩緩飄動的星雲和閃爍星星的終界天空。安裝 Essential 後，天空會靜止不動。關閉：遊戲本身的終界天空。",
+  "config.vf_atmosphere.end_veil.tooltip": "帶有緩緩飄動的星雲和閃爍星星的終界天空。關閉：遊戲本身的終界天空。",
   "config.vf_atmosphere.atmospherics_preset": "Atmospherics 設定",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "進入世界時，模組 Atmospherics 會採用此資源包的設定，每個新版本一次。它們會取代你自己的設定。在 Atmospherics 中載入預設集後，可能會再次發生。關閉：此資源包不會更動 Atmospherics 的設定，但其他資源包中的預設集仍可能改變它們。",
   "vf_atmosphere.dust.pack": "塵土與沙塵暴由 Atmosphere 資源包繪製。",

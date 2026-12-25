@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Пузыри цвета воды",
   "config.vf_atmosphere.bubbles.tooltip": "Пузыри принимают цвет воды того биома, в котором находятся. Выкл: пузыри самой игры.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "Небо Энда с плывущими туманностями и мерцающими звёздами. Если установлен Essential, оно неподвижно. Выкл: небо Энда самой игры.",
+  "config.vf_atmosphere.end_veil.tooltip": "Небо Энда с плывущими туманностями и мерцающими звёздами. Выкл: небо Энда самой игры.",
   "config.vf_atmosphere.atmospherics_preset": "Настройки для Atmospherics",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "Мод Atmospherics берёт настройки этого набора при входе в мир, каждую новую версию один раз. Они заменяют ваши собственные настройки. Это может повториться после загрузки пресета в Atmospherics. Выкл: этот набор не трогает ваши настройки Atmospherics, но пресеты из других наборов ресурсов всё ещё могут их изменить.",
   "vf_atmosphere.dust.pack": "Пыль и песчаные бури рисует набор ресурсов Atmosphere.",

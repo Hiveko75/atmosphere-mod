@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Vízszínű buborékok",
   "config.vf_atmosphere.bubbles.tooltip": "A buborékok annak a biomnak a vízszínét veszik fel, amelyikben vannak. Kikapcsolva: a játék saját buborékai.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "Az End ege lassan úszó ködfoltokkal és pislákoló csillagokkal. Ha az Essential telepítve van, mozdulatlan. Kikapcsolva: a játék saját ege az Endben.",
+  "config.vf_atmosphere.end_veil.tooltip": "Az End ege lassan úszó ködfoltokkal és pislákoló csillagokkal. Kikapcsolva: a játék saját ege az Endben.",
   "config.vf_atmosphere.atmospherics_preset": "Atmospherics beállításai",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "Az Atmospherics mod átveszi ennek a csomagnak a beállításait, amikor belépsz egy világba, minden új változatukat egyszer. Ezek felülírják a saját beállításaidat. Ez újra megtörténhet, miután betöltöttél egy előbeállítást az Atmospherics modban. Kikapcsolva: ez a csomag nem nyúl az Atmospherics beállításaihoz, de más forráscsomagok előbeállításai továbbra is megváltoztathatják őket.",
   "vf_atmosphere.dust.pack": "A port és a homokvihart az Atmosphere forráscsomag rajzolja.",

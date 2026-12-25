@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "Waterkleurige bellen",
   "config.vf_atmosphere.bubbles.tooltip": "Bellen krijgen de waterkleur van het bioom waarin ze zijn. UIT: de eigen bellen van het spel.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "Een lucht voor de End met drijvende nevelvlekken en fonkelende sterren. Als Essential is geïnstalleerd, staat ze stil. UIT: de eigen lucht van het spel in de End.",
+  "config.vf_atmosphere.end_veil.tooltip": "Een lucht voor de End met drijvende nevelvlekken en fonkelende sterren. UIT: de eigen lucht van het spel in de End.",
   "config.vf_atmosphere.atmospherics_preset": "Atmospherics-instellingen",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "De mod Atmospherics neemt de instellingen van dit pakket over zodra je een wereld binnengaat, één keer voor elke nieuwe versie. Ze vervangen je eigen instellingen. Dit kan opnieuw gebeuren nadat je in Atmospherics een voorinstelling hebt geladen. UIT: dit pakket laat je instellingen van Atmospherics met rust, maar voorinstellingen in andere bronpakketten kunnen ze nog steeds wijzigen.",
   "vf_atmosphere.dust.pack": "Het bronpakket Atmosphere tekent het stof en de zandstormen.",

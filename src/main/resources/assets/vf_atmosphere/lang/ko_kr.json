@@ -16,7 +16,7 @@
   "config.vf_atmosphere.bubbles": "물 색 거품",
   "config.vf_atmosphere.bubbles.tooltip": "거품이 자신이 있는 생물 군계의 물 색을 띱니다. 꺼짐: 게임 자체의 거품.",
   "config.vf_atmosphere.end_veil": "End Veil",
-  "config.vf_atmosphere.end_veil.tooltip": "천천히 떠다니는 성운과 반짝이는 별이 있는 엔드의 하늘. Essential이 설치되어 있으면 움직이지 않습니다. 꺼짐: 게임 자체의 엔드 하늘.",
+  "config.vf_atmosphere.end_veil.tooltip": "천천히 떠다니는 성운과 반짝이는 별이 있는 엔드의 하늘. 꺼짐: 게임 자체의 엔드 하늘.",
   "config.vf_atmosphere.atmospherics_preset": "Atmospherics 설정",
   "config.vf_atmosphere.atmospherics_preset.tooltip": "세계에 들어갈 때 Atmospherics 모드가 이 팩의 설정을 가져옵니다. 새 버전마다 한 번입니다. 직접 바꾼 설정은 대체됩니다. Atmospherics에서 프리셋을 불러오면 다시 일어날 수 있습니다. 꺼짐: 이 팩은 Atmospherics 설정을 바꾸지 않지만, 다른 리소스 팩의 프리셋은 여전히 바꿀 수 있습니다.",
   "vf_atmosphere.dust.pack": "먼지와 모래 폭풍은 Atmosphere 리소스 팩이 그립니다.",

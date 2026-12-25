@@ -20,7 +20,6 @@ import java.util.Collection;
 public final class Water {
     static final String RAIN_LOOK = "vf_atmosphere:rain_look";
     static final String BUBBLES = "vf_atmosphere:bubbles";
-    static final String END_VEIL = "vf_atmosphere:end_veil";
 
     private static volatile boolean rainLook, bubbles, rainRings;
 

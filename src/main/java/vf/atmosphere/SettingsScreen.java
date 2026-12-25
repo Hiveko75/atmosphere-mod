@@ -48,7 +48,7 @@ public final class SettingsScreen extends OptionsSubScreen {
         row(new Amount("ground_grains", settings.groundGrains, v -> settings.groundGrains = v));
         row(new Amount("floating_dust", settings.floatingDust, v -> settings.floatingDust = v));
         row(pack(packs, "bubbles", Water.BUBBLES));
-        row(pack(packs, "end_veil", Water.END_VEIL));
+        row(pack(packs, "end_veil", EndVeilRenderer.PACK_ID));
         // Only with the mod Atmospherics: it takes its settings from a resource pack when a world is joined.
         if (FabricLoader.getInstance().isModLoaded("atmospherics")) row(pack(packs, "atmospherics_preset", Atmosphere.ATMOSPHERICS_PRESET));
     }

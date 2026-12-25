@@ -55,6 +55,16 @@ public class Build {
             cp.add(menu.toString());
         }
         Files.createDirectories(out);
+        // Fabric Loader ships MixinExtras nested in its jar. Only its compile-time API is needed here;
+        // the loader supplies it at runtime, so it is not included in the Atmosphere jar.
+        Path loader=meta.resolve("libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar");
+        try(var zip=new ZipFile(loader.toFile())){
+            var entry=zip.stream().filter(e->e.getName().startsWith("META-INF/jars/mixinextras-")&&e.getName().endsWith(".jar"))
+                .findFirst().orElseThrow(()->new IOException("MixinExtras not found in "+loader));
+            var jar=out.resolve(Path.of(entry.getName()).getFileName());
+            try(var in=zip.getInputStream(entry)){Files.copy(in,jar,StandardCopyOption.REPLACE_EXISTING);}
+            cp.add(jar.toString());
+        }
         try(var zip=new ZipFile(api.toFile())){
             for(var entry:zip.stream().filter(e->e.getName().startsWith("META-INF/jars/")&&e.getName().endsWith(".jar")).toList()){
                 var jar=out.resolve(Path.of(entry.getName()).getFileName());
@@ -66,6 +76,7 @@ public class Build {
         compile("src/main/java",classes);
         compile("src/test/java",tests);
         run(List.of("java","-ea","-cp",tests+File.pathSeparator+classes+File.pathSeparator+cp,"vf.atmosphere.TestDust"));
+        run(List.of("java","-ea","-cp",tests+File.pathSeparator+classes+File.pathSeparator+cp,"vf.atmosphere.TestEndVeil"));
         Path jar=out.resolve("atmosphere-0.1.0+26.4.1.jar");
         try(var z=new JarOutputStream(Files.newOutputStream(jar))){
             for(Path root:List.of(classes,Path.of("src/main/resources")))try(var files=Files.walk(root)){

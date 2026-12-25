@@ -5,20 +5,5 @@
     },
     "min_format": 104,
     "max_format": 104
-  },
-  "fabric:overlays": {
-    "entries": [
-      {
-        "condition": {
-          "condition": "fabric:any_mods_loaded",
-          "values": [
-            "essential-container",
-            "essential",
-            "universalcraft"
-          ]
-        },
-        "directory": "no_clock"
-      }
-    ]
   }
 }
