@@ -22,7 +22,8 @@ See the [project roadmap](ROADMAP.md) for what comes next.
   leads from open sky under cover: they fly on until a block is in the way.
 - **Storm grains.** Grains that fly with the wind 1.5 to 13 blocks above sand, red sand, terracotta, coarse dirt and
   savanna grass under open sky. A wall stops them; they slide down it and fade.
-- **Ground grains.** In rain and thunder, grains hop off the same blocks in the colour of the block and fall back.
+- **Ground grains.** In rain and thunder, grains hop off the same blocks in the colour of the block, fall back and
+  drift on along the ground with the wind until they fade. A wall ends them.
 - Grains are single pixels of a block texture. Those in the air take the colour of their biome (desert, badlands,
   wooded badlands, savanna) with a little variation. All of them are lit by the game's light and fade into its fog.
 

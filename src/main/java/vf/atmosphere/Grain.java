@@ -6,7 +6,11 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleLimit;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -19,6 +23,10 @@ abstract class Grain extends SingleQuadParticle {
     static final float SIZE = 0.03125f;
     /** The square is drawn this far above the bottom of its box, so a grain on the ground does not sink into it. */
     private static final float LIFT = 0.035f;
+    /** What the game takes off the sideways speed of a particle on the ground, each tick. */
+    private static final float GROUND_DRAG = 0.7f;
+    /** Above this speed (100 blocks per tick, squared) the game does not look for blocks in a particle's way. */
+    private static final double NO_COLLISION_SPEED_SQUARED = 10000;
 
     private final ParticleLimit limit;
     private final int interval;
@@ -47,6 +55,10 @@ abstract class Grain extends SingleQuadParticle {
     /** New speed and opacity. Called every few ticks; may remove the grain. */
     protected abstract void steer(Air air);
 
+    /**
+     * One tick in the order of the resource pack's grains: the game's own step first (move, friction, the drag of
+     * the ground), then the rules every few ticks, then "gone once it has come to rest".
+     */
     @Override
     public void tick() {
         xo = x;
@@ -56,16 +68,52 @@ abstract class Grain extends SingleQuadParticle {
             remove();
             return;
         }
-        if (age % interval == 0) {
-            steer(Atmosphere.air());
-            if (removed) return;
-        }
         move(xd, yd, zd);
         xd *= friction;
         yd *= friction;
         zd *= friction;
-        // Landed or wedged in: the game does not move a particle again once the ground has stopped it.
+        if (onGround) {
+            xd *= GROUND_DRAG;
+            zd *= GROUND_DRAG;
+        }
+        if (age % interval == 0) {
+            steer(Atmosphere.air());
+            if (removed) return;
+        }
         if (x == xo && y == yo && z == zo) remove();
+    }
+
+    /**
+     * The game's own move for a particle, without its rule that a particle never moves again once the ground has
+     * stopped its fall. A grain that has landed keeps going along the ground with the wind, as the pack's grains do;
+     * a wall still sets its speed on that axis to exactly 0.
+     */
+    @Override
+    public void move(double xa, double ya, double za) {
+        double wantedX = xa, wantedY = ya, wantedZ = za;
+        if (hasPhysics && (xa != 0 || ya != 0 || za != 0) && xa * xa + ya * ya + za * za < NO_COLLISION_SPEED_SQUARED) {
+            Vec3 free = collide(new Vec3(xa, ya, za));
+            xa = free.x;
+            ya = free.y;
+            za = free.z;
+        }
+        if (xa != 0 || ya != 0 || za != 0) {
+            setBoundingBox(getBoundingBox().move(xa, ya, za));
+            setLocationFromBoundingbox();
+        }
+        onGround = wantedY != ya && wantedY < 0;
+        if (wantedX != xa) xd = 0;
+        if (wantedZ != za) zd = 0;
+    }
+
+    /** How far the grain gets of the way it wants to go, with the blocks around it. */
+    Vec3 collide(Vec3 wanted) {
+        return Entity.collideBoundingBox(CollisionContext.positionContext(y), wanted, getBoundingBox(), level, List.of());
+    }
+
+    /** True when nothing is between the grain and the sky. */
+    boolean seesSky() {
+        return level.canSeeSky(BlockPos.containing(x, y, z));
     }
 
     /**
@@ -88,8 +136,8 @@ abstract class Grain extends SingleQuadParticle {
         return Optional.of(limit);
     }
 
-    /** Hops off the ground in the colour of its block and falls back. */
-    static final class OnGround extends Grain {
+    /** Hops off the ground in the colour of its block, falls back and drifts on along the ground until it fades. */
+    static class OnGround extends Grain {
         static final ParticleLimit LIMIT = new ParticleLimit(1600);
 
         OnGround(ClientLevel level, double x, double y, double z, double xd, double yd, double zd,
@@ -115,7 +163,7 @@ abstract class Grain extends SingleQuadParticle {
                 zd = toward(zd, air.windZ() * 0.7, 0.25);
             }
             // Blown under a roof: gone within a few ticks.
-            if (!level.canSeeSky(BlockPos.containing(x, y, z)) && random.nextFloat() < 0.125f) {
+            if (!seesSky() && random.nextFloat() < 0.125f) {
                 remove();
                 return;
             }

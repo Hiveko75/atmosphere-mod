@@ -11,6 +11,7 @@ public final class TestDust {
         ring();
         heights();
         stormGrain();
+        groundGrain();
         System.out.println("Dust checks passed");
     }
 
@@ -84,6 +85,99 @@ public final class TestDust {
         assert packed[0] == (6 | 0 << 8 | 255 << 16 | 255 << 24) : Integer.toHexString(packed[0]);
         assert packed[1] == (0 | 1 << 8);
         assert packed[4095] >>> 24 == 0;
+    }
+
+    /** A ground grain with a floor under it and, when asked for, a wall in its way. No game is running. */
+    private static final class Hopper extends Grain.OnGround {
+        private final double floor;
+        private boolean wall;
+
+        Hopper(double up, double floor) {
+            super(null, 0, 80, 0, -0.06, up, 0, null, 0.8f, 0.7f, 0.5f);
+            this.floor = floor;
+            lifetime = 60;
+        }
+
+        @Override
+        net.minecraft.world.phys.Vec3 collide(net.minecraft.world.phys.Vec3 wanted) {
+            double bottom = getBoundingBox().minY;
+            double down = Math.max(wanted.y, floor - bottom);
+            return new net.minecraft.world.phys.Vec3(wall ? 0 : wanted.x, wanted.y < 0 ? Math.min(down, 0) : wanted.y, wanted.z);
+        }
+
+        @Override
+        boolean seesSky() {
+            return true;
+        }
+    }
+
+    /**
+     * A ground grain: the height of its hop, and what it does after landing. The five heights are the ones worked
+     * out from the resource pack's rules on 14 December (rules every second tick, after the game's own step).
+     */
+    private static void groundGrain() throws Exception {
+        Field removed = Particle.class.getDeclaredField("removed");
+        removed.setAccessible(true);
+        Field x = Particle.class.getDeclaredField("x");
+        x.setAccessible(true);
+        Field y = Particle.class.getDeclaredField("y");
+        y.setAccessible(true);
+        Field xd = Particle.class.getDeclaredField("xd");
+        xd.setAccessible(true);
+        Field alpha = net.minecraft.client.particle.SingleQuadParticle.class.getDeclaredField("alpha");
+        alpha.setAccessible(true);
+        Air calm = Atmosphere.air();   // no game is running: -0.12 blocks per tick towards the west
+
+        double[] up = {0.033, 0.065, 0.098, 0.143, 0.176};
+        double[] peak = {0.088, 0.254, 0.516, 0.983, 1.405};
+        for (int i = 0; i < up.length; i++) {
+            Hopper grain = new Hopper(up[i], -1000);
+            double start = y.getDouble(grain), highest = start;
+            for (int tick = 0; tick < 40; tick++) {
+                grain.tick();
+                highest = Math.max(highest, y.getDouble(grain));
+            }
+            assert Math.abs(highest - start - peak[i]) < 0.0015 : "hop height for " + up[i] + ": " + (highest - start);
+        }
+
+        // Landing: the grain stays, keeps its height and drifts on with the wind, slower than in the air.
+        Hopper grain = new Hopper(0.065, 79.9);
+        int landed = -1;
+        double height = 0;
+        double[] place = new double[61];
+        int ticks = 0;
+        while (!removed.getBoolean(grain) && ticks < 100) {
+            double before = y.getDouble(grain);
+            grain.tick();
+            ticks++;
+            place[Math.min(ticks, 60)] = x.getDouble(grain);
+            if (landed < 0 && ticks > 4 && y.getDouble(grain) == before) {
+                landed = ticks;
+                height = before;
+            }
+            if (landed >= 0 && !removed.getBoolean(grain)) {
+                assert y.getDouble(grain) == height : "stays on the ground";
+                assert x.getDouble(grain) < place[ticks - 1] : "still moving with the wind at tick " + ticks;
+            }
+        }
+        assert landed > 10 && landed < 25 : "lands after its hop: " + landed;
+        assert ticks == 61 : "lives its 60 ticks, on the ground for most of them: " + ticks;
+        double flying = 0.7 * -calm.windX();
+        double drift = (place[landed + 20] - place[landed + 30]) / 10;
+        assert Math.abs(drift / flying - 0.326) < 0.03 : "drifts at about a third of its target speed: " + drift / flying;
+
+        // A wall after landing: its sideways speed is exactly 0, it fades and is gone.
+        grain = new Hopper(0.065, 79.9);
+        for (int i = 0; i < 30; i++) grain.tick();
+        assert !removed.getBoolean(grain);
+        grain.wall = true;
+        ticks = 0;
+        while (!removed.getBoolean(grain) && ticks < 30) {
+            grain.tick();
+            ticks++;
+            assert xd.getDouble(grain) == 0;
+        }
+        assert ticks <= 8 : "fades at a wall within a few ticks: " + ticks;
     }
 
     /** A storm grain in free air, then stopped by a wall. Collisions are switched off; the wall is imitated. */
