@@ -131,9 +131,14 @@ final class GroundEmitter {
         return true;
     }
 
-    /** The game's own rule for its Particles setting: Decreased drops one in three, Minimal all. */
+    /**
+     * The game's own rule for particles it calls "always visible", which is how the pack's grains are added:
+     * with Particles on Minimal one in ten is treated as Decreased, and Decreased drops one in three.
+     */
     private boolean wanted(ParticleStatus amount) {
-        return amount == ParticleStatus.ALL || (amount == ParticleStatus.DECREASED && random.nextInt(3) != 0);
+        if (amount == ParticleStatus.MINIMAL && random.nextInt(10) == 0) amount = ParticleStatus.DECREASED;
+        if (amount == ParticleStatus.DECREASED && random.nextInt(3) == 0) amount = ParticleStatus.MINIMAL;
+        return amount != ParticleStatus.MINIMAL;
     }
 
     private double between(double low, double high) {

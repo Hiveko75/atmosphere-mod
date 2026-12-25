@@ -24,9 +24,9 @@ public final class TestDust {
         assert low >= -1 && high <= 1 && low < -0.5 && high > 0.5 : "noise range " + low + " " + high;
         for (float rain = 0; rain <= 1; rain += 0.5f) {
             for (float thunder = 0; thunder <= rain; thunder += 0.5f) {
-                double base = 0.12 + 0.24 * rain + 0.25 * thunder;
                 for (long time = 0; time < 2_400_000; time += 997) {
                     Air air = Air.at(time, rain, thunder);
+                    double base = 0.12 + 0.24 * air.storm() + 0.25 * air.thunder();
                     assert air.windX() < 0 : "the wind blows towards the west";
                     assert air.speed() >= base * 0.6 - 1e-9 && air.speed() <= base * 1.4 + 1e-9 : air;
                     double swirl = air.swirl(time * 0.01, -time * 0.02);
@@ -37,7 +37,13 @@ public final class TestDust {
                 }
             }
         }
+        // The pack's weather stages: rain alone is a full storm without thunder, a thunderstorm is both.
         assert Air.at(5, 3f, -1f).storm() == 1f && Air.at(5, 3f, -1f).thunder() == 0f;
+        assert Air.at(5, 1f, 1f).storm() == 1f && Air.at(5, 1f, 1f).thunder() == 1f;
+        assert Air.at(5, 0.5f, 0f).storm() == 0.5f && Air.at(5, 0.5f, 0f).thunder() == 0f;
+        assert Air.at(5, 1f, 0.5f).storm() == 1f && Air.at(5, 1f, 0.5f).thunder() == 0.5f;
+        assert Air.at(5, 0.5f, 0.25f).storm() == 0.75f && Air.at(5, 0.5f, 0.25f).thunder() == 0f;
+        assert Air.at(5, 0f, 0f).storm() == 0f;
         assert Air.at(123456, 1f, 0f).equals(Air.at(123456, 1f, 0f)) : "the same wind for everyone in a world";
         assert new Air(0, 0, -0.12, 0, 0).calm() == 1.8f && Math.abs(new Air(1, 0, -0.36, 0, 0).calm() - 1f) < 1e-6f;
     }

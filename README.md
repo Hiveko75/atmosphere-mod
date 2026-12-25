@@ -43,8 +43,9 @@ The storm is on after installing. `config/atmosphere.properties` holds four sett
 | `/atmosphere on`, `/atmosphere off` | Switches the storm and saves that |
 | `/atmosphere test` | Measures one minute: dust off, on, on, off. Results go to `logs/latest.log` |
 
-The game's Particles setting applies to storm and ground grains as it does to the game's own particles: Decreased
-drops one in three, Minimal all. The dust in the air has its own amount setting and is not affected.
+The game's Particles setting applies to storm and ground grains the way it does with the resource pack: Decreased
+drops one in three, Minimal leaves about one in fifteen. The dust in the air has its own amount setting and is not
+affected.
 
 If Polytone is installed and the Atmosphere resource pack with its own storm is loaded, the mod leaves the dust to
 the pack, so there are never two storms at once.
