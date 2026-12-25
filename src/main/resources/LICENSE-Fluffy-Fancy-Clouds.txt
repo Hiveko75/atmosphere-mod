@@ -1,0 +1,30 @@
+The cloud shaders in this pack (assets/minecraft/shaders/core/clouds.vsh and clouds.fsh, or rendertype_clouds.vsh
+and rendertype_clouds.fsh) are based on Fluffy Fancy Clouds - Thinner by Water_puddle
+(https://modrinth.com/resourcepack/fluffy-fancy-clouds), published under the MIT License. Changed by Hiveko
+(Vanilla Finest): ported to Minecraft 26.3 and 26.4, softer edges (include/fluffy_soft_edges.glsl), and in
+Atmosphere sun and moon light (include/atmosphere_cloud_light.glsl). The overlays plain_clouds and
+plain_clouds_26_2_down hold the clouds without those changes of the look, and cloud_blur_26_1_2 and cloud_blur_26_2
+the pack's cloud blur (assets/minecraft/shaders/post/transparency.fsh), with the order of the layers corrected for
+26.2. In Atmosphere the rest of the pack stays all rights reserved (LICENSE.txt).
+
+MIT License
+
+Copyright (c) Water_puddle
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

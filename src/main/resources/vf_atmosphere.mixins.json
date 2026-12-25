@@ -10,7 +10,8 @@
     "WaterCurrentDownParticleMixin",
     "WaterDropParticleMixin",
     "SkyRendererMixin",
-    "EnvironmentAttributeSystemBuilderMixin"
+    "EnvironmentAttributeSystemBuilderMixin",
+    "CloudRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

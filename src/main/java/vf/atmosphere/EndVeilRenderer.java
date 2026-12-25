@@ -183,6 +183,11 @@ public final class EndVeilRenderer {
      * Iris is optional; query its public API only when present and leave an active shader pack in charge.
      * If the API cannot be queried, conservatively use the original sky. No Iris compile-time dependency.
      */
+    /** True while an Iris shader pack is in use, or when that cannot be found out. */
+    static boolean shaderPackInUse() {
+        return Iris.active();
+    }
+
     private static final class Iris {
         private static final boolean PRESENT = FabricLoader.getInstance().isModLoaded("iris");
         private static Object api;

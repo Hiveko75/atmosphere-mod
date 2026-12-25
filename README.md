@@ -1,14 +1,15 @@
 # Atmosphere
 
 Client-side mod for Minecraft Java 26.4.1 on Fabric. It brings the effects of the Atmosphere resource pack that
-need Polytone there, without Polytone: dust and sandstorms, haze in the Nether, the End and five Overworld biomes,
-rain rings on water, rain and bubbles in the colour of their biome, and the End Veil sky. The amounts, speeds, colours and lifetimes are the pack's numbers; textures,
+need Polytone there, without Polytone: sky, fog and cloud colours per biome, soft clouds with the sun's and the
+moon's light on them, dust and sandstorms, haze in the Nether, the End and five Overworld biomes, rain rings on
+water, rain and bubbles in the colour of their biome, and the End Veil sky. The amounts, speeds, colours and lifetimes are the pack's numbers; textures,
 sounds, shaders and texts are the pack's files. The code is written for this mod from those numbers and from the
 game's own particle code; it contains no code of Polytone.
 
 The sandstorm was rewritten on 25 December 2026 and the other effects added the same day. Everything compiles
-against the game and passes the checks listed in [TESTING.md](TESTING.md). Only the grains have been tried in the
-game so far.
+against the game and passes the checks listed in [TESTING.md](TESTING.md). Only the grains and End Veil have been
+tried in the game so far; the haze, the sky and fog colours and the clouds have not.
 
 See the [project roadmap](ROADMAP.md) for what comes next.
 
@@ -45,7 +46,15 @@ See the [project roadmap](ROADMAP.md) for what comes next.
   of them start ahead of you while you move fast. While the mod Atmospherics is installed, the haze is left to it
   and the three switches are not shown.
 
-Not in this version: the pack's Overworld sky, fog and clouds.
+- **Sky, fog and colours.** Sky, fog and cloud colours for every biome by time of day, rain and thunder, the fog
+  distances, the brightness of the stars (also a few by day) and an orange sunrise. The game blends between biomes
+  and over time as it does with its own values. Left to the mod Atmospherics while that is installed.
+- **Soft clouds.** The game's clouds with soft edges and smooth sides.
+- **Sun and moon light on the clouds.** The sun and the moon light up the clouds around them; less in rain. The
+  light is part of the soft clouds, so those are used while it is on.
+
+Not in this version: the pack's band of fog colour at the horizon (its sky shader) and its number and size of
+stars; the game's own are used. The pack's cloud blur exists only for Minecraft 26.1.2 and 26.2.
 
 ## Settings
 
@@ -54,6 +63,9 @@ The storm is on after installing. The settings screen opens from Mod Menu's Conf
 
 | Setting | Values | Kept in |
 | --- | --- | --- |
+| Sky, fog and colours | on, off | resource pack inside the mod |
+| Soft clouds | on, off | `soft_clouds` in `config/atmosphere.properties` |
+| Sun and moon light on the clouds | on, off | `cloud_light` in the file |
 | Rain look | on, off | resource pack inside the mod |
 | Rain rings on water | on, off | `rain_rings` in `config/atmosphere.properties` |
 | Dust and sandstorms | on, off | `sandstorm` in the file |
@@ -144,8 +156,17 @@ packets.
 Run `java Build.java` at the repository root with the JDK 25 tools on PATH. The offline builder uses an existing
 ModrinthApp installation with version `26.4.1-0.20.1`, Fabric API and Mod Menu 22 (for the Configure button). It searches the standard Windows and macOS
 locations. For a custom location use `java Build.java "/path/to/ModrinthApp" "/path/to/fabric-api-0.170.0+26.4.1.jar"`.
-It compiles, runs the checks in `TestDust`, `TestEndVeil` and `TestHaze` with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
+It compiles, runs the checks in `TestDust`, `TestEndVeil`, `TestHaze`, `TestSky` and `TestClouds` with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
 Only Atmosphere's code, shaders, textures, sounds, texts, its resource packs and metadata go into that jar.
+
+## Tables and shaders taken from the resource pack
+
+Two tools bring the pack's own files into the mod; both need the pack's repository beside this one.
+`python3 tools/make_sky_table.py <pack>` turns the pack's sky, fog and cloud formulas into
+`assets/vf_atmosphere/atmosphere/sky.json` and writes the expected values `TestSky` compares with.
+`python3 tools/make_cloud_shaders.py <pack>` copies the pack's cloud shaders for Minecraft 26.4.1 under the mod's own
+names. The cloud shaders are based on Fluffy Fancy Clouds by Water_puddle (MIT); the notice is in
+`LICENSE-Fluffy-Fancy-Clouds.txt` and goes into the jar.
 
 ## Sounds
 

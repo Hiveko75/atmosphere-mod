@@ -17,6 +17,8 @@ final class Settings {
     boolean rainRings = true;
     /** The haze in the air. Left to the mod Atmospherics while that is installed. */
     boolean netherHaze = true, endHaze = true, overworldHaze = true;
+    /** The game's clouds with soft edges, and the sun's and the moon's light on them (which uses the soft clouds). */
+    boolean softClouds = true, cloudLight = true;
     /** Amounts from 0 to 1 (0 to 100 in the file). */
     float stormGrains = 1, groundGrains = 1, floatingDust = 1;
     /**
@@ -49,6 +51,8 @@ final class Settings {
         netherHaze = flag(p, "nether_haze", netherHaze);
         endHaze = flag(p, "end_haze", endHaze);
         overworldHaze = flag(p, "overworld_haze", overworldHaze);
+        softClouds = flag(p, "soft_clouds", softClouds);
+        cloudLight = flag(p, "cloud_light", cloudLight);
         stormGrains = amount(p, "storm_grains", stormGrains);
         groundGrains = amount(p, "ground_grains", groundGrains);
         floatingDust = amount(p, "floating_dust", floatingDust);
@@ -79,6 +83,8 @@ final class Settings {
         p.setProperty("nether_haze", Boolean.toString(netherHaze));
         p.setProperty("end_haze", Boolean.toString(endHaze));
         p.setProperty("overworld_haze", Boolean.toString(overworldHaze));
+        p.setProperty("soft_clouds", Boolean.toString(softClouds));
+        p.setProperty("cloud_light", Boolean.toString(cloudLight));
         p.setProperty("storm_grains", Integer.toString(Math.round(stormGrains * 100)));
         p.setProperty("ground_grains", Integer.toString(Math.round(groundGrains * 100)));
         p.setProperty("floating_dust", Integer.toString(Math.round(floatingDust * 100)));
@@ -87,7 +93,7 @@ final class Settings {
         try {
             Files.createDirectories(file.getParent());
             try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                p.store(out, "Atmosphere. sandstorm, rain_rings, nether_haze, end_haze and overworld_haze: true or false. The three amounts: 0 to 100 (percent). end_veil_stars: texture or tables.");
+                p.store(out, "Atmosphere. sandstorm, rain_rings, nether_haze, end_haze, overworld_haze, soft_clouds and cloud_light: true or false. The three amounts: 0 to 100 (percent). end_veil_stars: texture or tables.");
             }
         } catch (IOException e) {
             Atmosphere.LOG.warn("Could not write {}", file, e);

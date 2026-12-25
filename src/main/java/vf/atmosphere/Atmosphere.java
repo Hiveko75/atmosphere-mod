@@ -196,7 +196,9 @@ public final class Atmosphere implements ClientModInitializer {
             packsLoaded = false;
             Water.refresh(packDraws);
             // Sky, fog and colours: not where the resource pack sets them through Polytone, and not beside Atmospherics.
-            Sky.choose(Sky.enabled() && !packDraws && !atmosphericsInstalled(), false, false);
+            // The clouds: not where the resource pack replaces the game's cloud shaders for Polytone.
+            Clouds.set(settings.softClouds && !packDraws, settings.cloudLight && !packDraws);
+            Sky.choose(Sky.enabled() && !packDraws && !atmosphericsInstalled(), Clouds.inUse(), settings.cloudLight && !packDraws);
         }
         if (level == null || client.player == null || failed) {
             frame = null;

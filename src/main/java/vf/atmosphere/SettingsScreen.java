@@ -37,6 +37,14 @@ public final class SettingsScreen extends OptionsSubScreen {
         PackRepository packs = minecraft.getResourcePackRepository();
         // Sky, fog and haze are left to the mod Atmospherics while that is installed, so their switches are not shown then.
         if (!Atmosphere.atmosphericsInstalled()) row(pack(packs, "sky_and_fog", Sky.PACK_ID));
+        row(toggle("soft_clouds", () -> settings.softClouds, on -> {
+            settings.softClouds = on;
+            settings.save();
+        }));
+        row(toggle("cloud_light", () -> settings.cloudLight, on -> {
+            settings.cloudLight = on;
+            settings.save();
+        }));
         row(pack(packs, "rain", Water.RAIN_LOOK));
         row(toggle("rain_rings", () -> settings.rainRings, on -> {
             settings.rainRings = on;
