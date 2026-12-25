@@ -58,6 +58,35 @@ Mod Menu 22.0.0-rc.1, MixinExtras 0.5.5 from Fabric Loader 0.20.1):
 the graphics driver removes that. The software driver does not: 695 ms for a 640 x 360 picture against 25 ms through
 OpenGL. Whether NVIDIA's driver or the Mac's does is not known. End Veil has not been seen in the game at all.
 
+### End Veil's stars as a picture
+
+Added on top of the native End Veil (`0f858dd`) as a change of its own, so the two can be tested apart. A second
+pipeline, `vf_atmosphere:pipeline/end_veil_star_texture`, builds the same shader with the define
+`END_VEIL_STAR_TEXTURE`; the shader then reads a table entry from a picture of 128 x 51 pixels (6404 entries: 1536
+tiles, then 4868 star entries), which a second hook binds in place of the End sky texture. `EndVeilStars` reads the
+numbers from `end_veil_tables.glsl` when resources load, so the picture and the tables cannot differ.
+`end_veil_stars=tables` in the settings file keeps the stars in the shader.
+
+Checked on Linux (JDK 25, Minecraft 26.4.1 client), without the game running:
+
+- The mod and the tests compile; `TestDust`, `TestEndVeil` and `TestEndVeil --shaders` pass. The game's own compiler
+  accepts both pipelines with both depth conventions; the picture pipeline asks for `Sampler0`, the other does not.
+- `TestEndVeil` reads the 6404 numbers a second way and compares them one by one, checks the layout numbers against
+  the shader's text, and checks that the End sky draw has exactly one texture bind for the hook.
+- The game's `NativeImage` puts an entry into a pixel byte for byte, lowest byte in red (tried with two entries).
+- `tools/compare_end_veil.py`: 24 comparisons of each form with the old shader, none of 1,572,864 channels differ
+  for the tables and none for the picture.
+- With the tables, the shader built for Vulkan is the same file, byte for byte, as at `0f858dd` (without debug
+  information). With the picture it has no table left but the 21 pillars.
+- Drawn through Vulkan on Mesa's software driver, 640 x 360, 56 views: both forms match the old shader drawn through
+  OpenGL (largest difference 1 of 255). One picture takes 600 ms with the tables and 27 to 41 ms with the star
+  picture; OpenGL needs 23 ms. This says what a driver that removes nothing pays, not what a graphics card does.
+- The game's Vulkan side frees a closed texture later (`queueForDestroy`), so replacing the picture at a resource
+  reload is safe there. Read in the game's code.
+
+Not tried in the game: the picture on a real graphics card, the switch between the two forms, a resource reload
+while in the End.
+
 Not checked: anything on screen in the game, both graphics back ends, frame times, shader packs, the storm next to Atmospherics, multiplayer.
 
 The measurements below were made with the first prototype (source `fe70f21`), which drew one simplified kind of grain in two modes. They say nothing about the rewrite.

@@ -43,7 +43,28 @@ public final class TestEndVeil {
         assert EndVeilRenderer.compatible(vanilla);
         assert !EndVeilRenderer.compatible(veil);
         System.out.println("End Veil pipeline state matches vanilla End sky");
+
+        // The pipeline that reads the stars from a picture: the same in everything but its name and the define.
+        RenderPipeline texture = EndVeilRenderer.starTexturePipeline();
+        assert texture.getLocation().equals(Identifier.parse("vf_atmosphere:pipeline/end_veil_star_texture"));
+        assert texture.getShaders().equals(veil.getShaders());
+        assert texture.getBindGroupLayouts().equals(veil.getBindGroupLayouts());
+        assert texture.getVertexFormatBindings().equals(veil.getVertexFormatBindings());
+        assert texture.getPrimitiveTopology() == veil.getPrimitiveTopology();
+        assert Objects.equals(texture.getDepthStencilState(), veil.getDepthStencilState());
+        assert texture.getPolygonMode() == veil.getPolygonMode() && texture.isCull() == veil.isCull();
+        // Element by element: the game's list compares its entries by identity.
+        assert texture.getColorTargetStates().size() == veil.getColorTargetStates().size();
+        for (int i = 0; i < veil.getColorTargetStates().size(); i++) {
+            assert texture.getColorTargetStates().get(i).equals(veil.getColorTargetStates().get(i));
+        }
+        assert texture.pushConstantSize() == veil.pushConstantSize();
+        assert !texture.getShaderDefines().equals(veil.getShaderDefines());
+        assert texture.getShaderDefines().flags().equals(Set.of(EndVeilRenderer.STAR_TEXTURE));
+        assert texture.getShaderDefines().values().isEmpty();
+        System.out.println("End Veil star picture pipeline differs only by its define");
         hook();
+        stars();
 
         Path resources = Path.of("src/main/resources");
         assert Files.isRegularFile(resources.resolve("resourcepacks/end_veil/assets/vf_atmosphere/end_veil/enabled.json"));
@@ -51,13 +72,17 @@ public final class TestEndVeil {
             assert files.noneMatch(path -> path.toString().replace('\\', '/').contains("/assets/minecraft/shaders/core/position_tex_color."));
         }
         if (Arrays.asList(args).contains("--shaders")) {
-            for (boolean zeroToOne : new boolean[]{false, true}) compile(veil, resources, zeroToOne);
+            for (boolean zeroToOne : new boolean[]{false, true}) {
+                assert !compile(veil, resources, zeroToOne).contains("Sampler0");
+                assert compile(texture, resources, zeroToOne).contains("Sampler0");
+            }
         }
     }
 
     /** Check precisely one targeted pipeline call in the actual game class, not just a matching method name. */
     private static void hook() throws Exception {
         int[] matches = {0};
+        int[] textures = {0};
         try (var in = TestEndVeil.class.getClassLoader().getResourceAsStream(
                 "net/minecraft/client/renderer/SkyRenderer.class")) {
             assert in != null;
@@ -75,17 +100,66 @@ public final class TestEndVeil {
                                 descriptor.equals("(Lcom/mojang/blaze3d/pipeline/RenderPipeline;" +
                                     "Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout$Subpass;)" +
                                     "Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;")) matches[0]++;
+                            // The one texture bind of the draw, where the star picture goes in.
+                            if (opcode == Opcodes.INVOKEINTERFACE &&
+                                owner.equals("com/mojang/renderpearl/api/commands/RenderPass") &&
+                                name.equals("setUniform") &&
+                                descriptor.equals("(Ljava/lang/String;" +
+                                    "Lcom/mojang/renderpearl/api/textures/GpuTextureView;" +
+                                    "Lcom/mojang/renderpearl/api/textures/GpuSampler;)V")) textures[0]++;
                         }
                     };
                 }
             }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         }
         assert matches[0] == 1 : "Expected one End sky pipeline hook, found " + matches[0];
+        assert textures[0] == 1 : "Expected one End sky texture bind, found " + textures[0];
         System.out.println("One matching native End sky pipeline invocation in the game jar");
+        System.out.println("One texture bind in the End sky draw");
+    }
+
+    /** The star picture's numbers are the shader file's numbers, in the layout the shader reads. */
+    private static void stars() throws Exception {
+        String shader = Files.readString(Path.of("src/main/resources/assets/vf_atmosphere/shaders/include/end_veil_tables.glsl"));
+        int[] entries = EndVeilStars.parse(shader);
+        // Counted here a second way: every number between the start of a table and the start of the next.
+        int tile = shader.indexOf("const uvec4 EV_TILE["), star = shader.indexOf("const uvec4 EV_STARS["), beams = shader.indexOf("const vec4 EV_BEAMS[");
+        assert tile >= 0 && star > tile && beams > star;
+        List<Integer> expected = new ArrayList<>();
+        var number = java.util.regex.Pattern.compile("0x([0-9a-fA-F]+)u").matcher(shader);
+        while (number.find()) {
+            if (number.start() > tile && number.start() < beams) expected.add(Integer.parseUnsignedInt(number.group(1), 16));
+        }
+        assert expected.size() == entries.length : expected.size() + " numbers in the file, " + entries.length + " read";
+        for (int i = 0; i < entries.length; i++) assert entries[i] == expected.get(i) : "entry " + i;
+        assert entries.length == EndVeilStars.TILES + 4868 : entries.length;
+        // What the shader has as plain numbers.
+        String sky = Files.readString(Path.of("src/main/resources/assets/vf_atmosphere/shaders/include/end_veil_sky.glsl"));
+        assert EndVeilStars.WIDTH == 128 && sky.contains("ivec2(index & 127, index >> 7)");
+        assert EndVeilStars.TILES == 1536 && sky.contains("evEntry(1536 + (index))");
+        assert EndVeilStars.height(entries.length) == 51;
+        int most = 0, drawn = 0;
+        for (int i = 0; i < EndVeilStars.TILES; i++) {
+            most = Math.max(most, entries[i] >>> 24);
+            drawn += entries[i] >>> 24;
+        }
+        // The star table is filled up to whole groups of four with empty entries.
+        int stars = entries.length - EndVeilStars.TILES;
+        assert most == 21 && drawn <= stars && stars - drawn < 4 : most + " " + drawn;
+        for (int i = EndVeilStars.TILES + drawn; i < entries.length; i++) assert entries[i] == 0;
+        for (String broken : new String[]{"", shader.replace("EV_STARS", "EV_OTHER"), shader.replaceFirst("0x[0-9a-f]+u, ", "")}) {
+            try {
+                EndVeilStars.parse(broken);
+                assert false : "a broken table file was accepted";
+            } catch (IllegalArgumentException expectedFailure) {
+                // refused, as it should be
+            }
+        }
+        System.out.println("Star picture: " + entries.length + " entries, the numbers of the shader file");
     }
 
     /** Exercise the real 26.4.1 PipelineBuilder and SPIR-V reflection, without creating a graphics device. */
-    private static void compile(RenderPipeline pipeline, Path resources, boolean zeroToOne) throws Exception {
+    private static Set<String> compile(RenderPipeline pipeline, Path resources, boolean zeroToOne) throws Exception {
         var info = new DeviceInfo("test", "test", "test", zeroToOne, "test", 1f,
             new DeviceLimits(16, 256, 16384, 1L << 30, 1, 1, 65536),
             new DeviceFeatures(false, false, false, false, false, false, false, false, false),
@@ -112,7 +186,8 @@ public final class TestEndVeil {
             Set<String> uniforms = new HashSet<>();
             for (var uniform : result.uniforms()) uniforms.add(uniform.name());
             assert uniforms.containsAll(Set.of("Globals", "DynamicTransforms", "Projection")) : uniforms;
-            System.out.println("End Veil shaders and bind groups accepted (zeroToOne=" + zeroToOne + "): " + uniforms);
+            System.out.println(pipeline.getLocation() + " shaders and bind groups accepted (zeroToOne=" + zeroToOne + "): " + uniforms);
+            return uniforms;
         } finally {
             for (SPIRVModule module : modules) module.close();
         }

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Compare the original animated resource-pack shader with native End Veil on a software GL context.
+"""Compare the original animated resource-pack shader with native End Veil on a software GL context,
+in both forms of the native shader: stars as tables in the shader, and stars read from a picture.
 
 Requires moderngl + glcontext, EGL/OpenGL 3.3, the Minecraft 26.4.1 client jar, and the original Git commit.
 Run at the repo root: python tools/compare_end_veil.py /path/to/26.4.1.jar
 Tests six cube faces at four clock phases using the same inputs and RGBA8 render target.
+The star picture is built here from the table file, on its own, in the layout EndVeilStars documents.
 """
 import argparse
 from pathlib import Path
@@ -41,6 +43,30 @@ def expand(text, game, old):
     return INCLUDE.sub(include, text)
 
 
+def star_picture(ctx):
+    """The two star tables as RGBA pixels: 128 in a row, tiles first, one 32-bit entry per pixel, low byte in red."""
+    text = (NEW / "assets/vf_atmosphere/shaders/include/end_veil_tables.glsl").read_text(encoding="utf-8")
+    entries = []
+    for name, count in (("EV_TILE", 1536), ("EV_STARS", None)):
+        body = re.search(r"const uvec4 %s\[\d+\] = uvec4\[\d+\]\((.*?);" % name, text, re.S).group(1)
+        numbers = [int(n, 16) for n in re.findall(r"0x([0-9a-fA-F]+)u", body)]
+        assert count is None or len(numbers) == count, (name, len(numbers))
+        entries += numbers
+    width = 128
+    height = (len(entries) + width - 1) // width
+    data = struct.pack("<%dI" % len(entries), *entries).ljust(width * height * 4, b"\0")
+    texture = ctx.texture((width, height), 4, data)
+    texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
+    return texture
+
+
+def with_define(text, name):
+    """The game writes a pipeline's defines right after the #version line."""
+    first, rest = text.split("\n", 1)
+    assert first.startswith("#version")
+    return f"{first}\n#define {name}\n{rest}"
+
+
 def mat4(rows):
     # GLSL std140 matrices are column-major.
     return struct.pack("16f", *(rows[row][column] for column in range(4) for row in range(4)))
@@ -59,14 +85,17 @@ def main():
         old = ctx.program(
             vertex_shader=expand(old_file("assets/minecraft/shaders/core/position_tex_color.vsh"), game, True),
             fragment_shader=expand(old_file("assets/minecraft/shaders/core/position_tex_color.fsh"), game, True))
-        new = ctx.program(
-            vertex_shader=expand((NEW / "assets/vf_atmosphere/shaders/core/end_veil.vsh").read_text(), game, False),
-            fragment_shader=expand((NEW / "assets/vf_atmosphere/shaders/core/end_veil.fsh").read_text(), game, False))
+        vertex = (NEW / "assets/vf_atmosphere/shaders/core/end_veil.vsh").read_text()
+        fragment = (NEW / "assets/vf_atmosphere/shaders/core/end_veil.fsh").read_text()
+        new = ctx.program(vertex_shader=expand(vertex, game, False), fragment_shader=expand(fragment, game, False))
+        picture = ctx.program(
+            vertex_shader=expand(with_define(vertex, "END_VEIL_STAR_TEXTURE"), game, False),
+            fragment_shader=expand(with_define(fragment, "END_VEIL_STAR_TEXTURE"), game, False))
     identity = mat4(((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
     transforms = ctx.buffer(reserve=160)
     proj = ctx.buffer(identity)
     globals_ = ctx.buffer(reserve=48)
-    for program in (old, new):
+    for program in (old, new, picture):
         for slot, uniform in enumerate(("DynamicTransforms", "Projection", "Globals")):
             program[uniform].binding = slot
     transforms.bind_to_uniform_block(0)
@@ -75,6 +104,9 @@ def main():
     dummy = ctx.texture((1, 1), 4, bytes([255] * 4))
     dummy.use(0)
     old["Sampler0"].value = 0
+    stars = star_picture(ctx)
+    stars.use(1)
+    picture["Sampler0"].value = 1
     fbo = ctx.simple_framebuffer((RESOLUTION, RESOLUTION), components=4, dtype="f1")
     fbo.use()
     ctx.disable(moderngl.DEPTH_TEST | moderngl.BLEND | moderngl.CULL_FACE)
@@ -90,6 +122,7 @@ def main():
         ((0, 0, -1), (1, 0, 0), (0, 1, 0)),
     ]
     maximum = changed = total = 0
+    picture_maximum = picture_changed = 0
     for normal, u, v in faces:
         rows = (tuple(x * .01 for x in u) + (0,), tuple(x * .01 for x in v) + (0,),
                 (0, 0, 0, 0), (0, 0, 0, 1))
@@ -102,6 +135,7 @@ def main():
         buf = ctx.buffer(bytes(data))
         old_vao = ctx.vertex_array(old, [(buf, "3f 2f 4f", "Position", "UV0", "Color")], idx)
         new_vao = ctx.vertex_array(new, [(buf, "3f 24x", "Position")], idx)
+        picture_vao = ctx.vertex_array(picture, [(buf, "3f 24x", "Position")], idx)
         for phase in PHASES:
             globals_.write(struct.pack("3if3ff2f2i", 0, 0, 0, 0, 0, 0, 0, phase,
                                        RESOLUTION, RESOLUTION, 0, 0))
@@ -117,11 +151,21 @@ def main():
             maximum = max(maximum, max(deltas))
             changed += sum(delta != 0 for delta in deltas)
             total += len(deltas)
+            fbo.clear()
+            picture_vao.render()
+            c = fbo.read(components=4, alignment=1)
+            deltas = [abs(x - y) for x, y in zip(a, c)]
+            picture_maximum = max(picture_maximum, max(deltas))
+            picture_changed += sum(delta != 0 for delta in deltas)
         old_vao.release()
         new_vao.release()
+        picture_vao.release()
         buf.release()
-    print(f"{ctx.info['GL_RENDERER']}: {len(faces) * len(PHASES)} comparisons, {changed}/{total} channels differ, max delta {maximum}/255")
+    print(f"{ctx.info['GL_RENDERER']}: {len(faces) * len(PHASES)} comparisons")
+    print(f"stars as tables:  {changed}/{total} channels differ, max delta {maximum}/255")
+    print(f"stars as picture: {picture_changed}/{total} channels differ, max delta {picture_maximum}/255")
     assert maximum <= 1, "native sky does not match the original within one 8-bit channel level"
+    assert picture_maximum == 0 and picture_changed == 0, "the star picture does not give the picture the tables give"
 
 
 if __name__ == "__main__":

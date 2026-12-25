@@ -17,6 +17,11 @@ final class Settings {
     boolean rainRings = true;
     /** Amounts from 0 to 1 (0 to 100 in the file). */
     float stormGrains = 1, groundGrains = 1, floatingDust = 1;
+    /**
+     * End Veil's stars: false, they reach the shader as a small picture; true, they are tables inside the shader
+     * (end_veil_stars=tables in the file). Both draw the same sky; the tables are kept to compare the two.
+     */
+    boolean endVeilStarTables;
 
     /** Looked up on first use, so that making a Settings object needs no running game. */
     private Path file() {
@@ -42,6 +47,7 @@ final class Settings {
         stormGrains = amount(p, "storm_grains", stormGrains);
         groundGrains = amount(p, "ground_grains", groundGrains);
         floatingDust = amount(p, "floating_dust", floatingDust);
+        endVeilStarTables = "tables".equalsIgnoreCase(p.getProperty("end_veil_stars", endVeilStarTables ? "tables" : "texture").trim());
     }
 
     private float amount(Properties p, String key, float current) {
@@ -63,11 +69,12 @@ final class Settings {
         p.setProperty("storm_grains", Integer.toString(Math.round(stormGrains * 100)));
         p.setProperty("ground_grains", Integer.toString(Math.round(groundGrains * 100)));
         p.setProperty("floating_dust", Integer.toString(Math.round(floatingDust * 100)));
+        p.setProperty("end_veil_stars", endVeilStarTables ? "tables" : "texture");
         Path file = file();
         try {
             Files.createDirectories(file.getParent());
             try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                p.store(out, "Atmosphere. sandstorm and rain_rings: true or false. The three amounts: 0 to 100 (percent).");
+                p.store(out, "Atmosphere. sandstorm and rain_rings: true or false. The three amounts: 0 to 100 (percent). end_veil_stars: texture or tables.");
             }
         } catch (IOException e) {
             Atmosphere.LOG.warn("Could not write {}", file, e);

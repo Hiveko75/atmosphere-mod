@@ -1,31 +1,52 @@
 package vf.atmosphere;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
+import java.io.Reader;
 import java.lang.reflect.Method;
 import java.util.Objects;
 
 /**
  * End Veil uses its own pipeline only for the vanilla End sky draw. The game still owns the cube,
  * transforms, sky pass, fog/visibility decision, and clock. No shared Minecraft shader is replaced.
+ *
+ * <p>The stars come to the shader in one of two ways, chosen by {@code end_veil_stars} in the settings file:
+ * {@code texture} (the default) hands the two star tables over as a small picture in place of the End sky
+ * texture, which this shader never reads; {@code tables} keeps them inside the shader. Both draw the same sky.
+ * A shader built for Vulkan fills tables in again for every pixel unless the graphics driver removes that, which
+ * the picture avoids.
  */
 public final class EndVeilRenderer {
     static final String PACK_ID = "vf_atmosphere:end_veil";
     private static final Identifier ENABLED = Identifier.parse("vf_atmosphere:end_veil/enabled.json");
     private static final Identifier VANILLA_SHADER = Identifier.withDefaultNamespace("core/position_tex_color");
+    private static final Identifier TABLES = Identifier.parse("vf_atmosphere:shaders/include/end_veil_tables.glsl");
+    /** The define that makes the shader read the stars from the picture. */
+    static final String STAR_TEXTURE = "END_VEIL_STAR_TEXTURE";
     private static volatile boolean enabled;
     private static volatile boolean failed;
+    private static GpuTexture starTexture;
+    private static GpuTextureView starView;
+    /** Set while the End sky draw in progress uses the pipeline that reads the picture. Render thread only. */
+    private static boolean drawingWithStarTexture;
 
     private EndVeilRenderer() {}
 
@@ -33,34 +54,101 @@ public final class EndVeilRenderer {
     static void reload(ResourceManager resources) {
         enabled = resources.getResource(ENABLED).isPresent();
         failed = false;
+        drawingWithStarTexture = false;
+        closeStarTexture();
+        if (!enabled) return;
+        try {
+            String shader;
+            try (Reader in = resources.getResourceOrThrow(TABLES).openAsReader()) {
+                StringBuilder text = new StringBuilder();
+                char[] part = new char[8192];
+                for (int n; (n = in.read(part)) >= 0; ) text.append(part, 0, n);
+                shader = text.toString();
+            }
+            uploadStars(EndVeilStars.parse(shader));
+        } catch (Exception | LinkageError e) {
+            closeStarTexture();
+            Atmosphere.LOG.warn("End Veil could not make its star picture; with end_veil_stars=texture the game's own End sky is drawn", e);
+        }
     }
 
-    /** Same bind groups and render state as the 26.4.1 vanilla END_SKY pipeline. */
+    /** One entry in each pixel, byte for byte: the same way the game fills its own small textures. */
+    private static void uploadStars(int[] entries) {
+        int height = EndVeilStars.height(entries.length);
+        GpuDevice device = RenderSystem.getDevice();
+        starTexture = device.createTexture(() -> "End Veil stars", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
+            GpuFormat.RGBA8_UNORM, EndVeilStars.WIDTH, height, 1, 1);
+        starView = device.createTextureView(starTexture);
+        try (NativeImage image = new NativeImage(EndVeilStars.WIDTH, height, true)) {
+            for (int i = 0; i < entries.length; i++) {
+                image.setPixelABGR(i % EndVeilStars.WIDTH, i / EndVeilStars.WIDTH, entries[i]);
+            }
+            image.writeToGpuTexture(device.createCommandEncoder(), starTexture);
+        }
+    }
+
+    private static void closeStarTexture() {
+        if (starView != null) starView.close();
+        if (starTexture != null) starTexture.close();
+        starView = null;
+        starTexture = null;
+    }
+
+    /** Same bind groups and render state as the 26.4.1 vanilla END_SKY pipeline. The stars are tables in the shader. */
     static RenderPipeline pipeline() {
         return PipelineHolder.INSTANCE;
     }
 
+    /** The same pipeline with the stars read from the picture bound as Sampler0. */
+    static RenderPipeline starTexturePipeline() {
+        return PipelineHolder.STAR_TEXTURE_INSTANCE;
+    }
+
     private static final class PipelineHolder {
         private static final Identifier SHADER = Identifier.parse("vf_atmosphere:core/end_veil");
-        private static final RenderPipeline INSTANCE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
-            .withLocation(Identifier.parse("vf_atmosphere:pipeline/end_veil"))
-            .withVertexShader(SHADER)
-            .withFragmentShader(SHADER)
-            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
-            .withPrimitiveTopology(PrimitiveTopology.QUADS)
-            .build();
+        private static final RenderPipeline INSTANCE = builder("vf_atmosphere:pipeline/end_veil").build();
+        private static final RenderPipeline STAR_TEXTURE_INSTANCE =
+            builder("vf_atmosphere:pipeline/end_veil_star_texture").withShaderDefine(STAR_TEXTURE).build();
+
+        private static RenderPipeline.Builder builder(String location) {
+            return RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                .withLocation(Identifier.parse(location))
+                .withVertexShader(SHADER)
+                .withFragmentShader(SHADER)
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS);
+        }
     }
 
     /** Called only by SkyRenderer.renderEndSky. Don't replace another mod's alternative shader. */
     public static RenderPipeline select(RenderPipeline vanilla) {
+        drawingWithStarTexture = false;
         if (!enabled || failed || Iris.active()) return vanilla;
         // The original draw calls bindDefaultUniforms, including Globals (GameTime).
         if (RenderSystem.getGlobalSettingsUniform() == null) return vanilla;
-        return compatible(vanilla) ? pipeline() : vanilla;
+        if (!compatible(vanilla)) return vanilla;
+        if (Atmosphere.settings().endVeilStarTables) return pipeline();
+        // Without the picture the game's own sky is drawn, not the tables: the picture is there to avoid them.
+        if (starView == null) return vanilla;
+        drawingWithStarTexture = true;
+        return starTexturePipeline();
+    }
+
+    /**
+     * The picture to bind as Sampler0 in place of the End sky texture, or null to leave the game's texture.
+     * Called by the hook on that bind in SkyRenderer.renderEndSky, after {@link #select}.
+     */
+    public static GpuTextureView starPicture() {
+        return drawingWithStarTexture ? starView : null;
+    }
+
+    /** The shader reads single pixels, so any sampler would do; this one says so. */
+    public static GpuSampler starSampler() {
+        return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
     }
 
     /** Do not substitute for a pipeline whose shader, layout or render state another mod has changed. */
@@ -84,6 +172,7 @@ public final class EndVeilRenderer {
 
     /** Suppress further attempts until a resource reload, rather than repeatedly failing the End sky draw. */
     public static void compilationFailed(Throwable cause) {
+        drawingWithStarTexture = false;
         if (!failed) {
             failed = true;
             Atmosphere.LOG.warn("End Veil pipeline could not be compiled; using the original End sky until resource reload", cause);

@@ -3,6 +3,23 @@
 
 #include <vf_atmosphere:end_veil_tables.glsl>
 
+// A table entry comes either from the tables in the shader or, with END_VEIL_STAR_TEXTURE, from a picture that holds
+// the same numbers: one 32-bit entry in each pixel, 128 pixels in a row, the tile entries first, then the stars.
+// Tables built into a shader for Vulkan are filled in again for every pixel unless the graphics driver removes that.
+#ifdef END_VEIL_STAR_TEXTURE
+uniform sampler2D Sampler0;
+
+uint evEntry(int index) {
+    uvec4 part = uvec4(texelFetch(Sampler0, ivec2(index & 127, index >> 7), 0) * 255.0 + 0.5);
+    return part.r | (part.g << 8u) | (part.b << 16u) | (part.a << 24u);
+}
+#define EV_TILE_ENTRY(key) evEntry(key)
+#define EV_STAR_ENTRY(index) evEntry(1536 + (index))
+#else
+#define EV_TILE_ENTRY(key) EV_TILE[(key)>>2][(key)&3]
+#define EV_STAR_ENTRY(index) EV_STARS[(index)>>2][(index)&3]
+#endif
+
 // Port of the original End Veil atlas generator. All offsets are zero at
 // phase 0. Sample the sphere directly so no portal texture is replaced.
 const float EV_TAU = 6.28318530718;
@@ -106,13 +123,13 @@ vec3 evStars(vec3 r, float pixel, float time) {
     vec2 pos = clamp((uv/major+1.0)*511.5,0.0,1023.0);
     ivec2 tile = ivec2(pos/64.0);
     int key = face*256+tile.y*16+tile.x;
-    uint range = EV_TILE[key>>2][key&3];
+    uint range = EV_TILE_ENTRY(key);
     int first = int(range & 0x00ffffffu);
     int count = int(range >> 24u);
     float footprint = pixel * 511.5 / (major*sqrt(major));
     vec3 result = vec3(0.0);
     for (int i=0; i<count; ++i) {
-        uint star = EV_STARS[(first+i)>>2][(first+i)&3];
+        uint star = EV_STAR_ENTRY(first+i);
         vec2 delta = abs(pos-vec2(star & 1023u,(star>>10u)&1023u));
         float side = max(delta.x,delta.y);
         if (side >= 5.0) continue;

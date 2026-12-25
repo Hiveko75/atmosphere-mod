@@ -3,8 +3,11 @@ package vf.atmosphere.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.renderer.SkyRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -30,5 +33,18 @@ abstract class SkyRendererMixin {
         }
         // Never catch a failure of the original pipeline or hide an unrelated renderer bug.
         return original.call(vanilla, subpass);
+    }
+
+    /**
+     * The one texture the End sky draw binds. While End Veil reads its stars from a picture, that picture goes
+     * in its place; End Veil's shader does not read the End sky texture. Otherwise the game's texture stays.
+     */
+    @WrapOperation(method = "renderEndSky", at = @At(value = "INVOKE",
+        target = "Lcom/mojang/renderpearl/api/commands/RenderPass;setUniform(Ljava/lang/String;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;)V"))
+    private void vfAtmosphere$endVeilStars(RenderPass pass, String name, GpuTextureView texture, GpuSampler sampler,
+                                           Operation<Void> original) {
+        GpuTextureView stars = EndVeilRenderer.starPicture();
+        if (stars != null) original.call(pass, name, stars, EndVeilRenderer.starSampler());
+        else original.call(pass, name, texture, sampler);
     }
 }

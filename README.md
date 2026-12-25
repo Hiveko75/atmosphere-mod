@@ -53,6 +53,7 @@ The storm is on after installing. The settings screen opens from Mod Menu's Conf
 | Floating dust | 0 to 100 % | `floating_dust` in the file |
 | Water-coloured bubbles | on, off | resource pack inside the mod |
 | End Veil | on, off | resource pack inside the mod |
+| End Veil's stars | texture, tables | `end_veil_stars` in the file, not on the settings screen |
 | Settings for Atmospherics | on, off | resource pack inside the mod, off at first |
 
 Rain look, bubbles and Atmospherics settings are carried as resource packs of their own. End Veil keeps the same
@@ -65,6 +66,13 @@ is on after installing.
 End Veil changes only the End sky draw, not the shared vanilla shaders or the portal texture. It uses the same
 procedural artwork and normalized game clock as the animated resource pack. Test the native and resource-pack
 versions separately; an independently enabled resource pack can still replace the shared vanilla shaders.
+
+End Veil's 3665 stars are two tables of numbers. With `end_veil_stars=texture`, the setting after installing, the mod
+hands them to the shader as a small picture, one number in each pixel, read back exactly. With `end_veil_stars=tables`
+they are part of the shader itself, as in the resource pack. Both draw the same sky, pixel for pixel. The picture is
+there because a shader built for Vulkan fills its tables in again for every pixel unless the graphics driver removes
+that, which can make the End sky very slow. The value `tables` is kept so the two can be compared: change the line in
+`config/atmosphere.properties` and run `/atmosphere`, which reads the file again.
 
 **Settings for Atmospherics** is only shown while the mod Atmospherics is installed. The mod carries the Atmosphere
 pack's settings for Atmospherics as a resource pack of its own, off at first. Switching it on puts that pack into
