@@ -11,7 +11,11 @@
     "WaterDropParticleMixin",
     "SkyRendererMixin",
     "EnvironmentAttributeSystemBuilderMixin",
-    "CloudRendererMixin"
+    "CloudRendererMixin",
+    "BlackRainMixin",
+    "BlackRainSplashMixin",
+    "QuadColorAccessor",
+    "SunInRainMixin"
   ],
   "injectors": {
     "defaultRequire": 1

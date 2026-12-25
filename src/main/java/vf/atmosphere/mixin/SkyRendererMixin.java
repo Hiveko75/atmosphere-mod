@@ -9,8 +9,14 @@ import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.state.level.SkyRenderState;
+import net.minecraft.world.level.dimension.DimensionType;
+import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import vf.atmosphere.HazeRing;
 import vf.atmosphere.EndVeilRenderer;
 
 @Mixin(SkyRenderer.class)
@@ -46,5 +52,16 @@ abstract class SkyRendererMixin {
         GpuTextureView stars = EndVeilRenderer.starPicture();
         if (stars != null) original.call(pass, name, stars, EndVeilRenderer.starSampler());
         else original.call(pass, name, texture, sampler);
+    }
+
+    /**
+     * The haze ring goes into the Overworld's sky pass after everything the game draws there, the game's own cover
+     * below the horizon included. The sky pass draws into the sky picture that Improved Fog fades the terrain
+     * into, so the far terrain fades into the ring as well.
+     */
+    @Inject(method = "render", at = @At("RETURN"))
+    private void vfAtmosphere$hazeRing(SkyRenderState state, RenderPass pass, Vector4f fogColor, CallbackInfo info) {
+        if (state.skybox != DimensionType.Skybox.OVERWORLD) return;
+        HazeRing.draw(pass, state.sunAngle, fogColor);
     }
 }

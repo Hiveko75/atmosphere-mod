@@ -49,6 +49,12 @@ See the [project roadmap](ROADMAP.md) for what comes next.
 - **Sky, fog and colours.** Sky, fog and cloud colours for every biome by time of day, rain and thunder, the fog
   distances, the brightness of the stars (also a few by day) and an orange sunrise. The game blends between biomes
   and over time as it does with its own values. Left to the mod Atmospherics while that is installed.
+- **Haze ring.** A soft band of colour around the horizon, per biome, with a violet tint at dusk and dawn and the
+  twilight colour on the sun's side. It came from Presentation Tweaks (its sky fade) on 25 December 2026. Left to
+  Atmospherics while that is installed.
+- **Sun and moon in the rain.** In rain the sun and the moon stay faintly visible; in a thunderstorm they go out.
+- **Black rain.** In the pale garden the rain and its splashes are dark grey, almost black. These two came from
+  Presentation Tweaks as well and work beside Atmospherics.
 - **Soft clouds.** The game's clouds with soft edges and smooth sides.
 - **Sun and moon light on the clouds.** The sun and the moon light up the clouds around them; less in rain. The
   light is part of the soft clouds, so those are used while it is on.
@@ -64,7 +70,10 @@ The storm is on after installing. The settings screen opens from Mod Menu's Conf
 | Setting | Values | Kept in |
 | --- | --- | --- |
 | Sky, fog and colours | on, off | resource pack inside the mod |
-| Soft clouds | on, off | `soft_clouds` in `config/atmosphere.properties` |
+| Haze ring | on, off | `haze_ring` in `config/atmosphere.properties` |
+| Sun and moon in the rain | on, off | `sun_in_rain` in the file |
+| Black rain | on, off | `black_rain` in the file |
+| Soft clouds | on, off | `soft_clouds` in the file |
 | Sun and moon light on the clouds | on, off | `cloud_light` in the file |
 | Rain look | on, off | resource pack inside the mod |
 | Rain rings on water | on, off | `rain_rings` in `config/atmosphere.properties` |
@@ -113,6 +122,9 @@ world, once for each new version of them. It can also be switched in the game's 
 The game's Particles setting applies to storm and ground grains the way it does with the resource pack: Decreased
 drops one in three, Minimal leaves about one in fifteen. The dust in the air has its own amount setting and is not
 affected; the haze is not affected either.
+
+Beside a Presentation Tweaks from before 25 December 2026, which still has the haze ring, black rain and the sun in
+the rain itself, the mod leaves those three to it and does not show their switches.
 
 If Polytone is installed and the Atmosphere resource pack with its own storm is loaded, the mod leaves dust, haze,
 rain rings and colours to the pack, so nothing is drawn twice.

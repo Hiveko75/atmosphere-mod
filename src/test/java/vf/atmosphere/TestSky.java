@@ -83,6 +83,19 @@ public final class TestSky {
         Sky.choose(false, false, true);
         assert Sky.chosen() == null;
 
+        // The haze ring's file in the mod's own pack is read by the ring's reader, and gives a ring by day and at night.
+        HazeSettings ring = new HazeSettings();
+        try (var reader = Files.newBufferedReader(Path.of("src/main/resources/resourcepacks/sky_and_fog/assets/sky-fade/haze.json"))) {
+            ring.add(reader, "test");
+        }
+        assert !ring.isEmpty() && ring.biomeCount() >= 50 : ring.biomeCount();
+        assert ring.look("minecraft:plains") != null && ring.violet != null && ring.twilight != null;
+        HazeState state = new HazeState();
+        state.ring(ring.look("minecraft:plains"), 1f, 0.6f, 0.8f, 1f, 10f, ring.violet.color, 0f, ring.violet.top, 0f, 0f);
+        assert state.strength > 0.003f && state.strength <= 1f : state.strength;
+        float[] angles = state.ringAngles();
+        assert angles.length == 3 && angles[0] < angles[1] && angles[1] < angles[2];
+
         double[] colour = new double[4];
         Sky.unpack(0x80FF9B00, colour);
         assert Sky.pack(colour, colour[3]) == 0x80FF9B00;

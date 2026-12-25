@@ -76,6 +76,30 @@ public final class Atmosphere implements ClientModInitializer {
         return FabricLoader.getInstance().isModLoaded("atmospherics");
     }
 
+    private static Boolean olderPresentationTweaks;
+
+    /**
+     * True beside a Presentation Tweaks from before 25 December 2026, which still draws the haze ring, colours the
+     * rain of the pale garden and keeps the sun in the rain itself. The mod leaves those three to it then.
+     */
+    static boolean olderPresentationTweaks() {
+        Boolean known = olderPresentationTweaks;
+        if (known == null) {
+            boolean found = false;
+            if (FabricLoader.getInstance().isModLoaded("presentation-tweaks")) {
+                try {
+                    Class.forName("io.github.hiveko.presentationtweaks.sky.SunInRain", false, Atmosphere.class.getClassLoader());
+                    found = true;
+                } catch (ClassNotFoundException | LinkageError e) {
+                    found = false;
+                }
+            }
+            if (found) LOG.info("An older Presentation Tweaks is installed: the haze ring, black rain and the sun in the rain are left to it");
+            olderPresentationTweaks = known = found;
+        }
+        return known;
+    }
+
     /** Where the own player stood at the current tick. */
     static Vec3 viewer() {
         return viewer;

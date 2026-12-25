@@ -37,6 +37,23 @@ public final class SettingsScreen extends OptionsSubScreen {
         PackRepository packs = minecraft.getResourcePackRepository();
         // Sky, fog and haze are left to the mod Atmospherics while that is installed, so their switches are not shown then.
         if (!Atmosphere.atmosphericsInstalled()) row(pack(packs, "sky_and_fog", Sky.PACK_ID));
+        // These three came from Presentation Tweaks. The ring is left to Atmospherics while that is installed.
+        if (!Atmosphere.olderPresentationTweaks()) {
+            if (!Atmosphere.atmosphericsInstalled()) {
+                row(toggle("haze_ring", false, () -> settings.hazeRing, on -> {
+                    settings.hazeRing = on;
+                    settings.save();
+                }));
+            }
+            row(toggle("sun_in_rain", () -> settings.sunInRain, on -> {
+                settings.sunInRain = on;
+                settings.save();
+            }));
+            row(toggle("black_rain", () -> settings.blackRain, on -> {
+                settings.blackRain = on;
+                settings.save();
+            }));
+        }
         row(toggle("soft_clouds", () -> settings.softClouds, on -> {
             settings.softClouds = on;
             settings.save();
@@ -101,13 +118,18 @@ public final class SettingsScreen extends OptionsSubScreen {
     }
 
     private static Button toggle(String key, Supplier<Boolean> get, Consumer<Boolean> set) {
+        return toggle(key, true, get, set);
+    }
+
+    /** described: the switch has a text of its own to explain it. */
+    private static Button toggle(String key, boolean described, Supplier<Boolean> get, Consumer<Boolean> set) {
         Supplier<Component> label = () -> CommonComponents.optionNameValue(name(key),
             get.get() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
         return Button.builder(label.get(), button -> {
             set.accept(!get.get());
             Atmosphere.settingsChanged();
             button.setMessage(label.get());
-        }).width(WIDTH).tooltip(tooltip(key)).build();
+        }).width(WIDTH).tooltip(described ? tooltip(key) : null).build();
     }
 
     /** An amount from 0 to 100 % in steps of 5. */
