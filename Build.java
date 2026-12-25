@@ -45,6 +45,15 @@ public class Build {
             api=profiles.map(p->p.resolve("mods/fabric-api-0.170.0+26.4.1.jar")).filter(Files::isRegularFile)
                 .findFirst().orElseThrow(()->new IOException("Fabric API 0.170.0+26.4.1 not found"));
         }
+        // Mod Menu's API is only needed to compile the Configure button; the mod runs without Mod Menu.
+        try(var profiles=Files.list(home.resolve("profiles"))){
+            Path menu=profiles.map(p->p.resolve("mods")).filter(Files::isDirectory).flatMap(mods->{
+                try(var jars=Files.list(mods)){
+                    return jars.filter(j->j.getFileName().toString().matches("modmenu-2[2-9]\\..*\\.jar")).toList().stream();
+                }catch(IOException e){return java.util.stream.Stream.<Path>empty();}
+            }).findFirst().orElseThrow(()->new IOException("Mod Menu 22 or newer (modmenu-22*.jar) not found in any profile"));
+            cp.add(menu.toString());
+        }
         Files.createDirectories(out);
         try(var zip=new ZipFile(api.toFile())){
             for(var entry:zip.stream().filter(e->e.getName().startsWith("META-INF/jars/")&&e.getName().endsWith(".jar")).toList()){

@@ -3,7 +3,7 @@
   "id": "vf_atmosphere",
   "version": "0.1.0+26.4.1",
   "name": "Atmosphere",
-  "description": "Dust and sandstorms in deserts, badlands and savannas: light dust in clear weather, a storm in rain, stronger in thunder. Client-side. /atmosphere on, off or test.",
+  "description": "Dust and sandstorms in deserts, badlands and savannas: light dust in clear weather, a storm in rain, stronger in thunder, with tumbleweeds and wind. Client-side. Settings through Mod Menu or /atmosphere settings.",
   "authors": [
     "Hiveko75"
   ],
@@ -11,6 +11,9 @@
   "entrypoints": {
     "client": [
       "vf.atmosphere.Atmosphere"
+    ],
+    "modmenu": [
+      "vf.atmosphere.ModMenuEntry"
     ]
   },
   "depends": {

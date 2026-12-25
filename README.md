@@ -32,18 +32,26 @@ Not in this version: the pack's other effects (haze, rain rings, sky, fog, cloud
 
 ## Settings
 
-The storm is on after installing. `config/atmosphere.properties` holds four settings:
+The storm is on after installing. The settings screen opens from Mod Menu's Configure button or with
+`/atmosphere settings`. Its names and descriptions are those of the Atmosphere resource pack, in 17 languages.
 
-| Setting | Values | Meaning |
+| Setting | Values | In `config/atmosphere.properties` |
 | --- | --- | --- |
-| `sandstorm` | `true`, `false` | Everything on or off |
-| `storm_grains` | 0 to 100 | Amount of storm grains in percent |
-| `ground_grains` | 0 to 100 | Amount of ground grains in percent |
-| `floating_dust` | 0 to 100 | Amount of dust in the air in percent |
+| Dust and sandstorms | on, off | `sandstorm` |
+| Storm grains | 0 to 100 % | `storm_grains` |
+| Ground grains | 0 to 100 % | `ground_grains` |
+| Floating dust | 0 to 100 % | `floating_dust` |
+| Settings for Atmospherics | on, off | not in the file: a resource pack inside the mod |
+
+**Settings for Atmospherics** is only shown while the mod Atmospherics is installed. The mod carries the Atmosphere
+pack's settings for Atmospherics as a resource pack of its own, off at first. Switching it on puts that pack into
+the game's resource pack list and reloads the packs; Atmospherics then takes the settings over when you join a
+world, once for each new version of them. It can also be switched in the game's Resource Packs screen.
 
 | Client command | Effect |
 | --- | --- |
 | `/atmosphere` | Reads the settings file again and shows whether the storm is on |
+| `/atmosphere settings` | Opens the settings screen |
 | `/atmosphere on`, `/atmosphere off` | Switches the storm and saves that |
 | `/atmosphere test` | Measures one minute: dust off, on, on, off. Results go to `logs/latest.log` |
 
@@ -86,7 +94,7 @@ and by the grains themselves; the drawing only sees finished, unchangeable packe
 ## Build from a local Modrinth installation
 
 Run `java Build.java` at the repository root with the JDK 25 tools on PATH. The offline builder uses an existing
-ModrinthApp installation with version `26.4.1-0.20.1` and Fabric API. It searches the standard Windows and macOS
+ModrinthApp installation with version `26.4.1-0.20.1`, Fabric API and Mod Menu 22 (for the Configure button). It searches the standard Windows and macOS
 locations. For a custom location use `java Build.java "/path/to/ModrinthApp" "/path/to/fabric-api-0.170.0+26.4.1.jar"`.
 It compiles, runs the checks in `TestDust` with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
 Only Atmosphere's code, shader, texture, sounds, texts and metadata go into that jar.

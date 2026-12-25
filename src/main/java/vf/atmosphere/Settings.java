@@ -12,12 +12,19 @@ import java.util.Properties;
 
 /** config/atmosphere.properties. Read and written on the client thread only. */
 final class Settings {
-    private final Path file = FabricLoader.getInstance().getConfigDir().resolve("atmosphere.properties");
+    private Path file;
     boolean sandstorm = true;
     /** Amounts from 0 to 1 (0 to 100 in the file). */
     float stormGrains = 1, groundGrains = 1, floatingDust = 1;
 
+    /** Looked up on first use, so that making a Settings object needs no running game. */
+    private Path file() {
+        if (file == null) file = FabricLoader.getInstance().getConfigDir().resolve("atmosphere.properties");
+        return file;
+    }
+
     void load() {
+        Path file = file();
         if (!Files.isRegularFile(file)) {
             save();
             return;
@@ -53,6 +60,7 @@ final class Settings {
         p.setProperty("storm_grains", Integer.toString(Math.round(stormGrains * 100)));
         p.setProperty("ground_grains", Integer.toString(Math.round(groundGrains * 100)));
         p.setProperty("floating_dust", Integer.toString(Math.round(floatingDust * 100)));
+        Path file = file();
         try {
             Files.createDirectories(file.getParent());
             try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {

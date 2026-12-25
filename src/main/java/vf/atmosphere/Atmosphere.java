@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -28,13 +30,16 @@ public final class Atmosphere implements ClientModInitializer {
     /** Present when the Atmosphere resource pack draws the same dust through Polytone. */
     private static final Identifier PACK_DUST = Identifier.parse("vf_atmosphere:polytone/custom_particles/storm_grain.json");
 
+    /** A resource pack inside the mod that holds Atmosphere's settings for the mod Atmospherics. Off at first. */
+    static final String ATMOSPHERICS_PRESET = "vf_atmosphere:atmospherics_preset";
+
     private record Frame(AirDust.Packet dust, Benchmark.Sample sample) {}
 
     private static final RenderStateDataKey<Frame> KEY = RenderStateDataKey.create(() -> "vf_atmosphere:dust");
     private static volatile Air air = Air.CALM;
     private static volatile Vec3 viewer = Vec3.ZERO;
 
-    private final Settings settings = new Settings();
+    private static final Settings settings = new Settings();
     private final GroundEmitter ground = new GroundEmitter();
     private final AirDust airDust = new AirDust();
     private ClientLevel world;
@@ -43,10 +48,15 @@ public final class Atmosphere implements ClientModInitializer {
     private boolean packDraws;
     private boolean drawing;
     private Benchmark benchmark;
+    private boolean openSettings;
 
     /** The wind and storm strength of the current tick. */
     static Air air() {
         return air;
+    }
+
+    static Settings settings() {
+        return settings;
     }
 
     /** Where the own player stood at the current tick. */
@@ -60,6 +70,9 @@ public final class Atmosphere implements ClientModInitializer {
         LOG.info("Atmosphere 0.1.0, dust and sandstorms {}, AsyncParticles {}", settings.sandstorm ? "on" : "off",
             FabricLoader.getInstance().getModContainer("asyncparticles")
                 .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("absent"));
+        FabricLoader.getInstance().getModContainer("vf_atmosphere").ifPresent(mod -> ResourceLoader.registerBuiltinPack(
+            Identifier.parse(ATMOSPHERICS_PRESET), mod,
+            Component.translatable("config.vf_atmosphere.atmospherics_preset"), PackActivationType.NORMAL));
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> dispatcher.register(
             literal("atmosphere").executes(c -> {
                 settings.load();
@@ -70,6 +83,10 @@ public final class Atmosphere implements ClientModInitializer {
                 return 1;
             })).then(literal("off").executes(c -> {
                 c.getSource().sendFeedback(turn(false));
+                return 1;
+            })).then(literal("settings").executes(c -> {
+                // The chat screen closes after the command, so the settings screen opens on the next tick.
+                openSettings = true;
                 return 1;
             })).then(literal("test").executes(c -> {
                 if (failed || packDraws) {
@@ -100,7 +117,7 @@ public final class Atmosphere implements ClientModInitializer {
         if (failed) return Component.translatable("vf_atmosphere.dust.failed");
         if (packDraws) return Component.translatable("vf_atmosphere.dust.pack");
         // "Dust and sandstorms: ON", with the game's own words for on and off.
-        return Component.translatable("options.generic_value", Component.translatable("vf_atmosphere.dust"),
+        return Component.translatable("options.generic_value", Component.translatable("config.vf_atmosphere.sandstorm"),
             Component.translatable(settings.sandstorm ? "options.on" : "options.off"));
     }
 
@@ -117,6 +134,10 @@ public final class Atmosphere implements ClientModInitializer {
     }
 
     private void tick(Minecraft client) {
+        if (openSettings) {
+            openSettings = false;
+            client.gui.setScreen(new SettingsScreen(null));
+        }
         ClientLevel level = client.level;
         if (level != world) {
             world = level;
