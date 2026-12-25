@@ -39,7 +39,7 @@ public final class Atmosphere implements ClientModInitializer {
     /** A resource pack inside the mod that holds Atmosphere's settings for the mod Atmospherics. Off at first. */
     static final String ATMOSPHERICS_PRESET = "vf_atmosphere:atmospherics_preset";
 
-    private record Frame(AirDust.Packet dust, Benchmark.Sample sample) {}
+    private record Frame(AirDust.Packet dust, Haze.Packet haze, Benchmark.Sample sample) {}
 
     private static final RenderStateDataKey<Frame> KEY = RenderStateDataKey.create(() -> "vf_atmosphere:dust");
     private static volatile Air air = Air.CALM;
@@ -49,6 +49,8 @@ public final class Atmosphere implements ClientModInitializer {
     private static final Settings settings = new Settings();
     private final GroundEmitter ground = new GroundEmitter();
     private final AirDust airDust = new AirDust();
+    private final Haze haze = new Haze();
+    private boolean hazing;
     private ClientLevel world;
     private volatile Frame frame;
     private volatile boolean failed;
@@ -64,6 +66,14 @@ public final class Atmosphere implements ClientModInitializer {
 
     static Settings settings() {
         return settings;
+    }
+
+    /**
+     * True while the mod Atmospherics is installed: it draws its own haze in the same biomes, and two layers of
+     * haze are never wanted.
+     */
+    static boolean hazeElsewhere() {
+        return FabricLoader.getInstance().isModLoaded("atmospherics");
     }
 
     /** Where the own player stood at the current tick. */
@@ -88,6 +98,7 @@ public final class Atmosphere implements ClientModInitializer {
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.parse("vf_atmosphere:settings"),
             (ResourceManagerReloadListener) manager -> {
                 EndVeilRenderer.reload(manager);
+                HazeRenderer.reload(manager);
                 packsLoaded = true;
             });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> dispatcher.register(
@@ -121,11 +132,12 @@ public final class Atmosphere implements ClientModInitializer {
             Frame current = ((FabricRenderState) ctx.levelState()).getData(KEY);
             if (failed || current == null) return;
             try {
+                if (current.haze != null) HazeRenderer.draw(ctx, current.haze);
                 if (current.dust != null && !current.dust.isEmpty()) DustRenderer.draw(ctx, current.dust);
                 if (current.sample != null) current.sample.frame(System.nanoTime());
             } catch (RuntimeException | LinkageError e) {
                 failed = true;
-                LOG.error("Drawing the dust failed. Dust and sandstorms are off until the game is restarted", e);
+                LOG.error("Drawing the dust or the haze failed. Both are off until the game is restarted", e);
             }
         });
     }
@@ -170,6 +182,8 @@ public final class Atmosphere implements ClientModInitializer {
             world = level;
             benchmark = null;
             stop();
+            haze.reset();
+            hazing = false;
             // Never two storms at once: where the resource pack draws the dust with Polytone, this mod leaves it alone.
             packDraws = level != null && FabricLoader.getInstance().isModLoaded("polytone")
                 && client.getResourceManager().getResource(PACK_DUST).isPresent();
@@ -203,9 +217,19 @@ public final class Atmosphere implements ClientModInitializer {
         } else if (drawing) {
             stop();
         }
+        // The haze: not where the resource pack draws it through Polytone, and not beside Atmospherics' own.
+        Haze.Packet puffs = null;
+        if (!packDraws && !hazeElsewhere() && HazeRenderer.ready()
+                && (settings.netherHaze || settings.endHaze || settings.overworldHaze)) {
+            puffs = haze.tick(client, level, settings);
+            hazing = true;
+        } else if (hazing) {
+            haze.reset();
+            hazing = false;
+        }
         Benchmark.Sample sample = benchmark == null ? null
             : benchmark.record(System.nanoTime() - begin, dust == null ? 0 : dust.openCount() + dust.shelteredCount());
-        frame = dust == null && sample == null ? null : new Frame(dust, sample);
+        frame = dust == null && puffs == null && sample == null ? null : new Frame(dust, puffs, sample);
     }
 
     /** Drops the dust in the air. Grains already handed to the game's particle engine run out by themselves. */

@@ -15,6 +15,8 @@ final class Settings {
     private Path file;
     boolean sandstorm = true;
     boolean rainRings = true;
+    /** The haze in the air. Left to the mod Atmospherics while that is installed. */
+    boolean netherHaze = true, endHaze = true, overworldHaze = true;
     /** Amounts from 0 to 1 (0 to 100 in the file). */
     float stormGrains = 1, groundGrains = 1, floatingDust = 1;
     /**
@@ -44,10 +46,18 @@ final class Settings {
         }
         sandstorm = !"false".equalsIgnoreCase(p.getProperty("sandstorm", Boolean.toString(sandstorm)).trim());
         rainRings = !"false".equalsIgnoreCase(p.getProperty("rain_rings", Boolean.toString(rainRings)).trim());
+        netherHaze = flag(p, "nether_haze", netherHaze);
+        endHaze = flag(p, "end_haze", endHaze);
+        overworldHaze = flag(p, "overworld_haze", overworldHaze);
         stormGrains = amount(p, "storm_grains", stormGrains);
         groundGrains = amount(p, "ground_grains", groundGrains);
         floatingDust = amount(p, "floating_dust", floatingDust);
         endVeilStarTables = "tables".equalsIgnoreCase(p.getProperty("end_veil_stars", endVeilStarTables ? "tables" : "texture").trim());
+    }
+
+    /** Anything but "false" is on, as with the other switches. */
+    private static boolean flag(Properties p, String key, boolean current) {
+        return !"false".equalsIgnoreCase(p.getProperty(key, Boolean.toString(current)).trim());
     }
 
     private float amount(Properties p, String key, float current) {
@@ -66,6 +76,9 @@ final class Settings {
         Properties p = new Properties();
         p.setProperty("sandstorm", Boolean.toString(sandstorm));
         p.setProperty("rain_rings", Boolean.toString(rainRings));
+        p.setProperty("nether_haze", Boolean.toString(netherHaze));
+        p.setProperty("end_haze", Boolean.toString(endHaze));
+        p.setProperty("overworld_haze", Boolean.toString(overworldHaze));
         p.setProperty("storm_grains", Integer.toString(Math.round(stormGrains * 100)));
         p.setProperty("ground_grains", Integer.toString(Math.round(groundGrains * 100)));
         p.setProperty("floating_dust", Integer.toString(Math.round(floatingDust * 100)));
@@ -74,7 +87,7 @@ final class Settings {
         try {
             Files.createDirectories(file.getParent());
             try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                p.store(out, "Atmosphere. sandstorm and rain_rings: true or false. The three amounts: 0 to 100 (percent). end_veil_stars: texture or tables.");
+                p.store(out, "Atmosphere. sandstorm, rain_rings, nether_haze, end_haze and overworld_haze: true or false. The three amounts: 0 to 100 (percent). end_veil_stars: texture or tables.");
             }
         } catch (IOException e) {
             Atmosphere.LOG.warn("Could not write {}", file, e);

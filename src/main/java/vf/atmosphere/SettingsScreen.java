@@ -48,6 +48,21 @@ public final class SettingsScreen extends OptionsSubScreen {
         row(new Amount("ground_grains", settings.groundGrains, v -> settings.groundGrains = v));
         row(new Amount("floating_dust", settings.floatingDust, v -> settings.floatingDust = v));
         row(pack(packs, "bubbles", Water.BUBBLES));
+        // The haze is left to the mod Atmospherics while that is installed, so its switches are not shown then.
+        if (!Atmosphere.hazeElsewhere()) {
+            row(toggle("nether_haze", () -> settings.netherHaze, on -> {
+                settings.netherHaze = on;
+                settings.save();
+            }));
+            row(toggle("end_haze", () -> settings.endHaze, on -> {
+                settings.endHaze = on;
+                settings.save();
+            }));
+            row(toggle("overworld_haze", () -> settings.overworldHaze, on -> {
+                settings.overworldHaze = on;
+                settings.save();
+            }));
+        }
         row(pack(packs, "end_veil", EndVeilRenderer.PACK_ID));
         // Only with the mod Atmospherics: it takes its settings from a resource pack when a world is joined.
         if (FabricLoader.getInstance().isModLoaded("atmospherics")) row(pack(packs, "atmospherics_preset", Atmosphere.ATMOSPHERICS_PRESET));

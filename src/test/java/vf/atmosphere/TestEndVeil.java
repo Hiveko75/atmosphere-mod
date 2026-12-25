@@ -160,6 +160,11 @@ public final class TestEndVeil {
 
     /** Exercise the real 26.4.1 PipelineBuilder and SPIR-V reflection, without creating a graphics device. */
     private static Set<String> compile(RenderPipeline pipeline, Path resources, boolean zeroToOne) throws Exception {
+        return compile(pipeline, resources, zeroToOne, Set.of("Globals", "DynamicTransforms", "Projection"));
+    }
+
+    /** The same for any pipeline of the mod: expected names the uniforms the compiled shaders must have. */
+    static Set<String> compile(RenderPipeline pipeline, Path resources, boolean zeroToOne, Set<String> expected) throws Exception {
         var info = new DeviceInfo("test", "test", "test", zeroToOne, "test", 1f,
             new DeviceLimits(16, 256, 16384, 1L << 30, 1, 1, 65536),
             new DeviceFeatures(false, false, false, false, false, false, false, false, false),
@@ -185,7 +190,7 @@ public final class TestEndVeil {
             assert result.shaders().size() == 2;
             Set<String> uniforms = new HashSet<>();
             for (var uniform : result.uniforms()) uniforms.add(uniform.name());
-            assert uniforms.containsAll(Set.of("Globals", "DynamicTransforms", "Projection")) : uniforms;
+            assert uniforms.containsAll(expected) : uniforms;
             System.out.println(pipeline.getLocation() + " shaders and bind groups accepted (zeroToOne=" + zeroToOne + "): " + uniforms);
             return uniforms;
         } finally {

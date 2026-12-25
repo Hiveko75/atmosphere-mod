@@ -30,7 +30,7 @@ import java.nio.ByteOrder;
 final class DustRenderer {
     private static final long BLOCK = 16384;
     private static final int SPAWNS = (int) BLOCK / (AirDust.RECORD * Float.BYTES);
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder()
+    static final RenderPipeline PIPELINE = RenderPipeline.builder()
         .withLocation(Identifier.parse("vf_atmosphere:pipeline/dust"))
         .withVertexShader(Identifier.parse("vf_atmosphere:core/dust"))
         .withFragmentShader(Identifier.parse("vf_atmosphere:core/dust"))

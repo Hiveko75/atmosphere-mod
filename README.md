@@ -1,8 +1,8 @@
 # Atmosphere
 
 Client-side mod for Minecraft Java 26.4.1 on Fabric. It brings the effects of the Atmosphere resource pack that
-need Polytone there, without Polytone: dust and sandstorms, rain rings on water, rain and bubbles in the colour of
-their biome, and the End Veil sky. The amounts, speeds, colours and lifetimes are the pack's numbers; textures,
+need Polytone there, without Polytone: dust and sandstorms, haze in the Nether, the End and five Overworld biomes,
+rain rings on water, rain and bubbles in the colour of their biome, and the End Veil sky. The amounts, speeds, colours and lifetimes are the pack's numbers; textures,
 sounds, shaders and texts are the pack's files. The code is written for this mod from those numbers and from the
 game's own particle code; it contains no code of Polytone.
 
@@ -37,7 +37,15 @@ See the [project roadmap](ROADMAP.md) for what comes next.
 - **Water-coloured bubbles.** Bubbles take the water colour of the biome they are in.
 - **End Veil.** An End sky with drifting nebulae and twinkling stars. It is rendered natively, with its own shader pipeline, including when Essential is installed. Iris shader packs take priority.
 
-Not in this version: haze in the Nether, the End and the Overworld, and the pack's Overworld sky, fog and clouds.
+- **Nether haze.** Coloured puffs in the air of the five Nether biomes, each in its own colour and strength.
+- **End haze.** Pink puffs two and a half blocks above end stone.
+- **Overworld haze.** A light haze a few blocks above the ground in swamps, sulfur caves and ice caves, and a low
+  mist on the ground in the pale garden and in mangrove swamps.
+- Haze puffs fade in and out, fade near you and far away, are lit by the game's light and fade into its fog. More
+  of them start ahead of you while you move fast. While the mod Atmospherics is installed, the haze is left to it
+  and the three switches are not shown.
+
+Not in this version: the pack's Overworld sky, fog and clouds.
 
 ## Settings
 
@@ -53,6 +61,9 @@ The storm is on after installing. The settings screen opens from Mod Menu's Conf
 | Ground grains | 0 to 100 % | `ground_grains` in the file |
 | Floating dust | 0 to 100 % | `floating_dust` in the file |
 | Water-coloured bubbles | on, off | resource pack inside the mod |
+| Nether haze | on, off | `nether_haze` in the file |
+| End haze | on, off | `end_haze` in the file |
+| Overworld haze | on, off | `overworld_haze` in the file |
 | End Veil | on, off | resource pack inside the mod |
 | End Veil's stars | texture, tables | `end_veil_stars` in the file, not on the settings screen |
 | Settings for Atmospherics | on, off | resource pack inside the mod, off at first |
@@ -89,10 +100,10 @@ world, once for each new version of them. It can also be switched in the game's 
 
 The game's Particles setting applies to storm and ground grains the way it does with the resource pack: Decreased
 drops one in three, Minimal leaves about one in fifteen. The dust in the air has its own amount setting and is not
-affected.
+affected; the haze is not affected either.
 
-If Polytone is installed and the Atmosphere resource pack with its own storm is loaded, the mod leaves dust, rain
-rings and colours to the pack, so nothing is drawn twice.
+If Polytone is installed and the Atmosphere resource pack with its own storm is loaded, the mod leaves dust, haze,
+rain rings and colours to the pack, so nothing is drawn twice.
 
 For the test, stand outdoors in a desert during a thunderstorm and keep the camera still. Each of the four parts
 lasts 15 seconds; the first 3 seconds of each are left out. Frame times are the intervals between the game's world
@@ -133,7 +144,7 @@ packets.
 Run `java Build.java` at the repository root with the JDK 25 tools on PATH. The offline builder uses an existing
 ModrinthApp installation with version `26.4.1-0.20.1`, Fabric API and Mod Menu 22 (for the Configure button). It searches the standard Windows and macOS
 locations. For a custom location use `java Build.java "/path/to/ModrinthApp" "/path/to/fabric-api-0.170.0+26.4.1.jar"`.
-It compiles, runs the checks in `TestDust` with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
+It compiles, runs the checks in `TestDust`, `TestEndVeil` and `TestHaze` with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
 Only Atmosphere's code, shaders, textures, sounds, texts, its resource packs and metadata go into that jar.
 
 ## Sounds

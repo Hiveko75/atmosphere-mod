@@ -14,7 +14,7 @@ The goal is to bring the atmosphere effects used in Vanilla Finest into a client
 | --- | --- | --- |
 | 1 | Particle architecture and mandatory AsyncParticles compatibility | Verify thread ownership, bounded work and independent operation with and without AsyncParticles. Repeat the checks for every new effect. |
 | 2 | Desert sandstorms: the four kinds of grains, tumbleweeds and wind sounds (written 25 Dec) | Compare with the reference pack by eye, at rest and in motion, in clear weather, rain and thunder. Measure with `/atmosphere test` on the RTX 5090 and M5. Resolve collision and shelter defects. |
-| 3 | Nether haze, End haze, Overworld haze and mist | Compare density, visibility, transitions and cost in each environment, including stacked islands and dense canopy. |
+| 3 | Nether haze, End haze, Overworld haze and mist (written 25 Dec, evening; not tried in the game) | Compare density, visibility, transitions and cost in each environment, including stacked islands and dense canopy. |
 | 4 | Rain rings and bubbles, plus existing rain droplets (written 25 Dec, ahead of the haze, because Atmospherics lacks them) | Check impact placement, water surfaces, particle packs and duplicate effects. |
 | 5 | Sky, fog, lighting and clouds | Check integration with Atmospherics, existing pack features and shader packs. |
 | 6 | Sky Fade integration and an original End sky | Refine End Veil from motion reference and demonstrate the intended atmosphere with Iris and shaders absent. |
