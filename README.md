@@ -1,12 +1,14 @@
 # Atmosphere
 
-Client-side mod for Minecraft Java 26.4.1 on Fabric. It draws dust and sandstorms in deserts, badlands and savannas
-and needs no Polytone. The storm follows the one in the Atmosphere resource pack: the amounts, speeds, colours and
-lifetimes are the pack's numbers. The code is written for this mod from those numbers and from the game's own
-particle code; it contains no code of Polytone.
+Client-side mod for Minecraft Java 26.4.1 on Fabric. It brings the effects of the Atmosphere resource pack that
+need Polytone there, without Polytone: dust and sandstorms, rain rings on water, rain and bubbles in the colour of
+their biome, and the End Veil sky. The amounts, speeds, colours and lifetimes are the pack's numbers; textures,
+sounds, shaders and texts are the pack's files. The code is written for this mod from those numbers and from the
+game's own particle code; it contains no code of Polytone.
 
-This version was rewritten on 25 December 2026. It compiles against the game and passes the checks listed in
-[TESTING.md](TESTING.md), but it has not been tried in the game yet.
+The sandstorm was rewritten on 25 December 2026 and the other effects added the same day. Everything compiles
+against the game and passes the checks listed in [TESTING.md](TESTING.md). Only the grains have been tried in the
+game so far.
 
 See the [project roadmap](ROADMAP.md) for what comes next.
 
@@ -28,20 +30,35 @@ See the [project roadmap](ROADMAP.md) for what comes next.
   badlands: at most eight at a time, never two close together. They use the game's dead bush texture.
 - **Wind.** A soft wind sounds in rain, a strong one in thunder; in clear weather dry grass rustles now and then.
 
-Not in this version: the pack's other effects (haze, rain rings, sky, fog, clouds).
+- **Rain rings.** Where rain lands on still water under open sky, rings grow on the surface in place of the game's
+  drops, more of them the harder it rains.
+- **Rain look.** Slimmer, lighter rain streaks, and rain drops in a colour per biome (greenish in swamps).
+- **Water-coloured bubbles.** Bubbles take the water colour of the biome they are in.
+- **End Veil.** An End sky with drifting nebulae and twinkling stars. It stands still while Essential is installed.
+
+Not in this version: haze in the Nether, the End and the Overworld, and the pack's sky, fog and clouds.
 
 ## Settings
 
 The storm is on after installing. The settings screen opens from Mod Menu's Configure button or with
 `/atmosphere settings`. Its names and descriptions are those of the Atmosphere resource pack, in 17 languages.
 
-| Setting | Values | In `config/atmosphere.properties` |
+| Setting | Values | Kept in |
 | --- | --- | --- |
-| Dust and sandstorms | on, off | `sandstorm` |
-| Storm grains | 0 to 100 % | `storm_grains` |
-| Ground grains | 0 to 100 % | `ground_grains` |
-| Floating dust | 0 to 100 % | `floating_dust` |
-| Settings for Atmospherics | on, off | not in the file: a resource pack inside the mod |
+| Rain look | on, off | resource pack inside the mod |
+| Rain rings on water | on, off | `rain_rings` in `config/atmosphere.properties` |
+| Dust and sandstorms | on, off | `sandstorm` in the file |
+| Storm grains | 0 to 100 % | `storm_grains` in the file |
+| Ground grains | 0 to 100 % | `ground_grains` in the file |
+| Floating dust | 0 to 100 % | `floating_dust` in the file |
+| Water-coloured bubbles | on, off | resource pack inside the mod |
+| End Veil | on, off | resource pack inside the mod |
+| Settings for Atmospherics | on, off | resource pack inside the mod, off at first |
+
+Four parts are textures, shaders or settings more than code, so the mod carries them as resource packs of its own.
+Their switches on the settings screen put them into, or take them out of, the game's resource pack list and reload
+the packs; they can also be switched in the game's Resource Packs screen. Everything but the Atmospherics settings
+is on after installing.
 
 **Settings for Atmospherics** is only shown while the mod Atmospherics is installed. The mod carries the Atmosphere
 pack's settings for Atmospherics as a resource pack of its own, off at first. Switching it on puts that pack into
@@ -59,8 +76,8 @@ The game's Particles setting applies to storm and ground grains the way it does 
 drops one in three, Minimal leaves about one in fifteen. The dust in the air has its own amount setting and is not
 affected.
 
-If Polytone is installed and the Atmosphere resource pack with its own storm is loaded, the mod leaves the dust to
-the pack, so there are never two storms at once.
+If Polytone is installed and the Atmosphere resource pack with its own storm is loaded, the mod leaves dust, rain
+rings and colours to the pack, so nothing is drawn twice.
 
 For the test, stand outdoors in a desert during a thunderstorm and keep the camera still. Each of the four parts
 lasts 15 seconds; the first 3 seconds of each are left out. Frame times are the intervals between the game's world
@@ -81,8 +98,13 @@ Up to 5,400 open and 3,000 sheltered spawns are kept, four and three grains each
 For the roofs, the mod keeps the height of every column within 64 blocks of the camera and hands it to the shader.
 The grains are drawn after the game's main pass, depth-tested against the world, with the game's light map and fog.
 
-There are no mixins, no calls into AsyncParticles and no worker threads. The world is only read on the client tick
-and by the grains themselves; the drawing only sees finished, unchangeable packets.
+Rain rings are game particles too, started from still water the same way and drawn flat on the surface. The game's
+own rain drops and bubbles get their colour at the moment they are made, by five small mixins on those particle
+classes; a rain drop over water is hidden while rain rings are on.
+
+Nothing hooks the game's particle engine. There are no calls into AsyncParticles and no worker threads. The world
+is only read on the client tick and by the particles themselves; the drawing only sees finished, unchangeable
+packets.
 
 ## Known limits
 
@@ -97,7 +119,7 @@ Run `java Build.java` at the repository root with the JDK 25 tools on PATH. The 
 ModrinthApp installation with version `26.4.1-0.20.1`, Fabric API and Mod Menu 22 (for the Configure button). It searches the standard Windows and macOS
 locations. For a custom location use `java Build.java "/path/to/ModrinthApp" "/path/to/fabric-api-0.170.0+26.4.1.jar"`.
 It compiles, runs the checks in `TestDust` with assertions and creates `build/atmosphere-0.1.0+26.4.1.jar`.
-Only Atmosphere's code, shader, texture, sounds, texts and metadata go into that jar.
+Only Atmosphere's code, shaders, textures, sounds, texts, its resource packs and metadata go into that jar.
 
 ## Sounds
 

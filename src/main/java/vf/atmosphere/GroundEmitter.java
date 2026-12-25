@@ -15,17 +15,25 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Lifts grains off the ground, starts tumbleweeds and plays the wind. Each tick it looks at random blocks around
- * the player, as often and as far as the game does for its own block effects (667 blocks within 16 and 667 within
- * 32 blocks), and lets sand, red sand, terracotta, coarse dirt and savanna grass under open sky do their part.
- * Client thread only.
+ * Lifts grains off the ground, starts tumbleweeds, plays the wind and draws rain rings on water. Each tick it looks
+ * at random blocks around the player, as often and as far as the game does for its own block effects (667 blocks
+ * within 16 and 667 within 32 blocks). Sand, red sand, terracotta, coarse dirt and savanna grass under open sky
+ * give off dust; still water under open sky gets rings. Client thread only.
  */
 final class GroundEmitter {
     private static final Identifier SPRITE = Identifier.parse("vf_atmosphere:dust");
     private static final Identifier DEAD_BUSH = Identifier.withDefaultNamespace("block/dead_bush");
+    private static final Identifier[] RING = new Identifier[RainRing.FRAMES];
+
+    static {
+        for (int i = 0; i < RING.length; i++) RING[i] = Identifier.parse("vf_atmosphere:rain_ring_" + i);
+    }
     private static final Identifier SOFT_WIND = Identifier.parse("vf_atmosphere:sandstorm.soft_wind");
     private static final Identifier STRONG_WIND = Identifier.parse("vf_atmosphere:sandstorm.strong_wind");
     private static final SoundEvent SOFT = SoundEvent.createVariableRangeEvent(SOFT_WIND);
@@ -39,6 +47,7 @@ final class GroundEmitter {
     private boolean warned;
     private boolean windSounds;
     private TextureAtlasSprite bush;
+    private final TextureAtlasSprite[] ring = new TextureAtlasSprite[RainRing.FRAMES];
     private int untilLook;
 
     void reset() {
@@ -46,29 +55,33 @@ final class GroundEmitter {
         untilLook = 0;
     }
 
-    void tick(Minecraft client, ClientLevel level, Air air, Settings settings) {
+    /** dust: the sandstorm is on. Rain rings follow their own setting and need no dust biome. */
+    void tick(Minecraft client, ClientLevel level, Air air, Settings settings, boolean dust) {
         int px = client.player.getBlockX(), py = client.player.getBlockY(), pz = client.player.getBlockZ();
-        if (--untilLook <= 0) {
+        if (dust && --untilLook <= 0) {
             untilLook = 20;
             near = dustBiomeNear(level, px, py, pz);
         }
-        if (!near) return;
+        dust &= near;
+        boolean rings = Water.rainRings() && air.storm() > 0;
+        if (!dust && !rings) return;
         TextureAtlas atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES);
         TextureAtlasSprite sprite = atlas.getSprite(SPRITE);
-        if (sprite == atlas.missingSprite()) {
-            if (!warned) Atmosphere.LOG.warn("Particle texture {} is missing: no grains off the ground", SPRITE);
+        for (int i = 0; i < RainRing.FRAMES; i++) ring[i] = atlas.getSprite(RING[i]);
+        if (sprite == atlas.missingSprite() || ring[0] == atlas.missingSprite()) {
+            if (!warned) Atmosphere.LOG.warn("Particle textures {} or {} are missing: no grains and no rain rings", SPRITE, RING[0]);
             warned = true;
             return;
         }
-        bush = air.thunder() > 0.5f ? client.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(DEAD_BUSH) : null;
+        bush = dust && air.thunder() > 0.5f ? client.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(DEAD_BUSH) : null;
         windSounds = client.getSoundManager().getSoundEvent(SOFT_WIND) != null
             && client.getSoundManager().getSoundEvent(STRONG_WIND) != null;
         Vec3 eye = client.gameRenderer.mainCamera().position();
         ParticleStatus amount = client.options.particles().get();
         double x = client.player.getX(), z = client.player.getZ();
         for (int i = 0; i < TRIES; i++) {
-            look(client, level, air, settings, sprite, eye, amount, x, z, px, py, pz, 16);
-            look(client, level, air, settings, sprite, eye, amount, x, z, px, py, pz, 32);
+            look(client, level, air, settings, sprite, eye, amount, x, z, px, py, pz, 16, dust, rings);
+            look(client, level, air, settings, sprite, eye, amount, x, z, px, py, pz, 32, dust, rings);
         }
     }
 
@@ -84,11 +97,17 @@ final class GroundEmitter {
     }
 
     private void look(Minecraft client, ClientLevel level, Air air, Settings settings, TextureAtlasSprite sprite,
-                      Vec3 eye, ParticleStatus amount, double playerX, double playerZ, int px, int py, int pz, int reach) {
+                      Vec3 eye, ParticleStatus amount, double playerX, double playerZ, int px, int py, int pz, int reach,
+                      boolean dust, boolean rings) {
         pos.set(px + random.nextInt(reach) - random.nextInt(reach),
             py + random.nextInt(reach) - random.nextInt(reach),
             pz + random.nextInt(reach) - random.nextInt(reach));
-        Dust.Source source = Dust.source(level.getBlockState(pos).getBlock());
+        Block block = level.getBlockState(pos).getBlock();
+        if (block == Blocks.WATER) {
+            if (rings) rings(client, level, air, eye, amount);
+            return;
+        }
+        Dust.Source source = dust ? Dust.source(block) : null;
         if (source == null) return;
         Holder<Biome> biome = level.getBiome(pos);
         if (!Dust.gives(source, biome)) return;
@@ -150,6 +169,22 @@ final class GroundEmitter {
         if (storm < 0.05f && random.nextFloat() < 0.0008f && free(level, 2, 2)) {
             level.playLocalSound(cx + between(-0.5, 0.5), cy + 1, cz + between(-0.5, 0.5), SoundEvents.DRY_GRASS,
                 SoundSource.AMBIENT, 1f, 1f, false);
+        }
+    }
+
+    /**
+     * Rain rings: where it rains (not snows) on still water under open sky, two rings near the block, more often
+     * the harder it rains.
+     */
+    private void rings(Minecraft client, ClientLevel level, Air air, Vec3 eye, ParticleStatus amount) {
+        if (random.nextFloat() >= air.storm() || level.getFluidState(pos).getType() != Fluids.WATER) return;
+        Holder<Biome> biome = level.getBiome(pos);
+        if (!biome.value().hasPrecipitation() || biome.value().getBaseTemperature() < 0.15f || !free(level, 1, 1)) return;
+        for (int i = 0; i < 2; i++) {
+            double x = pos.getX() + 0.5 + between(-1, 1), y = pos.getY() + 0.905, z = pos.getZ() + 0.5 + between(-1, 1);
+            probe.set(Mth.floor(x), pos.getY(), Mth.floor(z));
+            if (level.getFluidState(probe).getType() != Fluids.WATER || !wanted(amount) || eye.distanceToSqr(x, y, z) > 1024) continue;
+            client.particleEngine.add(new RainRing(level, x, y, z, ring, Water.rain(biome)));
         }
     }
 

@@ -10,10 +10,13 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,9 +24,12 @@ import org.slf4j.LoggerFactory;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 /**
- * Desert dust in deserts, badlands and savannas: light in clear weather, a storm in rain, stronger in thunder.
- * Client-only. The grains that collide are ordinary particles of the game; the dust in the air is drawn by this
- * mod. No mixins, no calls into AsyncParticles, no worker threads of its own.
+ * Atmosphere effects without Polytone. Dust and sandstorms in deserts, badlands and savannas: light in clear
+ * weather, a storm in rain, stronger in thunder. Rain rings on water, rain and bubbles in the colour of their
+ * biome, an animated End sky. Client-only. The grains that collide, the tumbleweeds and the rain rings are
+ * ordinary particles of the game; the dust in the air is drawn by this mod. Five small mixins colour the game's
+ * rain drops and bubbles as they are made; nothing hooks the particle engine. No calls into AsyncParticles, no
+ * worker threads of its own.
  */
 public final class Atmosphere implements ClientModInitializer {
     static final Logger LOG = LoggerFactory.getLogger("Atmosphere");
@@ -38,6 +44,7 @@ public final class Atmosphere implements ClientModInitializer {
     private static final RenderStateDataKey<Frame> KEY = RenderStateDataKey.create(() -> "vf_atmosphere:dust");
     private static volatile Air air = Air.CALM;
     private static volatile Vec3 viewer = Vec3.ZERO;
+    private static volatile boolean packsLoaded = true;
 
     private static final Settings settings = new Settings();
     private final GroundEmitter ground = new GroundEmitter();
@@ -70,9 +77,16 @@ public final class Atmosphere implements ClientModInitializer {
         LOG.info("Atmosphere 0.1.0, dust and sandstorms {}, AsyncParticles {}", settings.sandstorm ? "on" : "off",
             FabricLoader.getInstance().getModContainer("asyncparticles")
                 .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("absent"));
-        FabricLoader.getInstance().getModContainer("vf_atmosphere").ifPresent(mod -> ResourceLoader.registerBuiltinPack(
-            Identifier.parse(ATMOSPHERICS_PRESET), mod,
-            Component.translatable("config.vf_atmosphere.atmospherics_preset"), PackActivationType.NORMAL));
+        // The parts that are textures, shaders and settings ship as resource packs inside the mod, so each can be
+        // switched from the settings screen or the game's Resource Packs screen.
+        FabricLoader.getInstance().getModContainer("vf_atmosphere").ifPresent(mod -> {
+            pack(mod, Water.RAIN_LOOK, "rain", PackActivationType.DEFAULT_ENABLED);
+            pack(mod, Water.BUBBLES, "bubbles", PackActivationType.DEFAULT_ENABLED);
+            pack(mod, Water.END_VEIL, "end_veil", PackActivationType.DEFAULT_ENABLED);
+            pack(mod, ATMOSPHERICS_PRESET, "atmospherics_preset", PackActivationType.NORMAL);
+        });
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.parse("vf_atmosphere:settings"),
+            (ResourceManagerReloadListener) manager -> packsLoaded = true);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> dispatcher.register(
             literal("atmosphere").executes(c -> {
                 settings.load();
@@ -113,6 +127,16 @@ public final class Atmosphere implements ClientModInitializer {
         });
     }
 
+    private static void pack(ModContainer mod, String id, String name, PackActivationType type) {
+        ResourceLoader.registerBuiltinPack(Identifier.parse(id), mod,
+            Component.translatable("config.vf_atmosphere." + name), type);
+    }
+
+    /** Works out again which effects are on: after resource packs were loaded and after a setting changed. */
+    static void settingsChanged() {
+        packsLoaded = true;
+    }
+
     private Component status() {
         if (failed) return Component.translatable("vf_atmosphere.dust.failed");
         if (packDraws) return Component.translatable("vf_atmosphere.dust.pack");
@@ -146,7 +170,12 @@ public final class Atmosphere implements ClientModInitializer {
             // Never two storms at once: where the resource pack draws the dust with Polytone, this mod leaves it alone.
             packDraws = level != null && FabricLoader.getInstance().isModLoaded("polytone")
                 && client.getResourceManager().getResource(PACK_DUST).isPresent();
+            packsLoaded = true;
             if (packDraws) LOG.info("The Atmosphere resource pack draws the dust and sandstorms through Polytone; the mod's dust stays off");
+        }
+        if (packsLoaded) {
+            packsLoaded = false;
+            Water.refresh(packDraws);
         }
         if (level == null || client.player == null || failed) {
             frame = null;
@@ -161,11 +190,11 @@ public final class Atmosphere implements ClientModInitializer {
         boolean on = !packDraws && (benchmark != null ? benchmark.dust() : settings.sandstorm);
         long begin = System.nanoTime();
         AirDust.Packet dust = null;
+        Air now = Air.at(level.getGameTime(), level.getRainLevel(1f), level.getThunderLevel(1f));
+        air = now;
+        viewer = client.player.position();
+        if (!packDraws) ground.tick(client, level, now, settings, on);
         if (on) {
-            Air now = Air.at(level.getGameTime(), level.getRainLevel(1f), level.getThunderLevel(1f));
-            air = now;
-            viewer = client.player.position();
-            ground.tick(client, level, now, settings);
             dust = airDust.tick(client, level, now, settings.floatingDust);
             drawing = true;
         } else if (drawing) {

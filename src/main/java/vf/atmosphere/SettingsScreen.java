@@ -19,7 +19,8 @@ import java.util.function.Supplier;
 /**
  * The settings screen, built on the game's own options screen as in Presentation Tweaks: a title, one wide widget
  * per setting in a list that scrolls when the window is short, and Done. Every widget's tooltip says what the
- * setting does. A change is used at once and written to config/atmosphere.properties. Opened from Mod Menu's
+ * setting does. A change is used at once. Switches and amounts are written to config/atmosphere.properties; the
+ * parts that are resource packs inside the mod are switched in the game's list of resource packs. Opened from Mod Menu's
  * Configure button or with /atmosphere settings. Names and tooltips are those of the Atmosphere resource pack.
  */
 public final class SettingsScreen extends OptionsSubScreen {
@@ -33,21 +34,38 @@ public final class SettingsScreen extends OptionsSubScreen {
     @Override
     protected void addOptions() {
         Settings settings = Atmosphere.settings();
-        list.addSmall(List.<AbstractWidget>of(toggle("sandstorm", () -> settings.sandstorm, on -> settings.sandstorm = on)));
-        list.addSmall(List.<AbstractWidget>of(new Amount("storm_grains", settings.stormGrains, v -> settings.stormGrains = v)));
-        list.addSmall(List.<AbstractWidget>of(new Amount("ground_grains", settings.groundGrains, v -> settings.groundGrains = v)));
-        list.addSmall(List.<AbstractWidget>of(new Amount("floating_dust", settings.floatingDust, v -> settings.floatingDust = v)));
-        // Only with the mod Atmospherics: it takes its settings from a resource pack when a world is joined.
         PackRepository packs = minecraft.getResourcePackRepository();
-        if (FabricLoader.getInstance().isModLoaded("atmospherics") && packs.isAvailable(Atmosphere.ATMOSPHERICS_PRESET)) {
-            list.addSmall(List.<AbstractWidget>of(toggle("atmospherics_preset",
-                () -> packs.getSelectedIds().contains(Atmosphere.ATMOSPHERICS_PRESET), on -> {
-                    if (on ? packs.addPack(Atmosphere.ATMOSPHERICS_PRESET) : packs.removePack(Atmosphere.ATMOSPHERICS_PRESET)) {
-                        // saves the list of resource packs and loads them again, as the game's own screen does
-                        minecraft.options.updateResourcePacks(packs);
-                    }
-                })));
-        }
+        row(pack(packs, "rain", Water.RAIN_LOOK));
+        row(toggle("rain_rings", () -> settings.rainRings, on -> {
+            settings.rainRings = on;
+            settings.save();
+        }));
+        row(toggle("sandstorm", () -> settings.sandstorm, on -> {
+            settings.sandstorm = on;
+            settings.save();
+        }));
+        row(new Amount("storm_grains", settings.stormGrains, v -> settings.stormGrains = v));
+        row(new Amount("ground_grains", settings.groundGrains, v -> settings.groundGrains = v));
+        row(new Amount("floating_dust", settings.floatingDust, v -> settings.floatingDust = v));
+        row(pack(packs, "bubbles", Water.BUBBLES));
+        row(pack(packs, "end_veil", Water.END_VEIL));
+        // Only with the mod Atmospherics: it takes its settings from a resource pack when a world is joined.
+        if (FabricLoader.getInstance().isModLoaded("atmospherics")) row(pack(packs, "atmospherics_preset", Atmosphere.ATMOSPHERICS_PRESET));
+    }
+
+    private void row(AbstractWidget widget) {
+        if (widget != null) list.addSmall(List.of(widget));
+    }
+
+    /**
+     * A switch for one of the resource packs inside the mod. Switching it saves the list of resource packs and
+     * loads them again, as the game's own Resource Packs screen does.
+     */
+    private Button pack(PackRepository packs, String key, String id) {
+        if (!packs.isAvailable(id)) return null;
+        return toggle(key, () -> packs.getSelectedIds().contains(id), on -> {
+            if (on ? packs.addPack(id) : packs.removePack(id)) minecraft.options.updateResourcePacks(packs);
+        });
     }
 
     private static Component name(String key) {
@@ -63,7 +81,7 @@ public final class SettingsScreen extends OptionsSubScreen {
             get.get() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
         return Button.builder(label.get(), button -> {
             set.accept(!get.get());
-            Atmosphere.settings().save();
+            Atmosphere.settingsChanged();
             button.setMessage(label.get());
         }).width(WIDTH).tooltip(tooltip(key)).build();
     }

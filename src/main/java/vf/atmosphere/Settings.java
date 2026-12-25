@@ -14,6 +14,7 @@ import java.util.Properties;
 final class Settings {
     private Path file;
     boolean sandstorm = true;
+    boolean rainRings = true;
     /** Amounts from 0 to 1 (0 to 100 in the file). */
     float stormGrains = 1, groundGrains = 1, floatingDust = 1;
 
@@ -36,7 +37,8 @@ final class Settings {
             Atmosphere.LOG.warn("Could not read {}, keeping the current settings", file, e);
             return;
         }
-        sandstorm = !"false".equalsIgnoreCase(p.getProperty("sandstorm", "true").trim());
+        sandstorm = !"false".equalsIgnoreCase(p.getProperty("sandstorm", Boolean.toString(sandstorm)).trim());
+        rainRings = !"false".equalsIgnoreCase(p.getProperty("rain_rings", Boolean.toString(rainRings)).trim());
         stormGrains = amount(p, "storm_grains", stormGrains);
         groundGrains = amount(p, "ground_grains", groundGrains);
         floatingDust = amount(p, "floating_dust", floatingDust);
@@ -57,6 +59,7 @@ final class Settings {
     void save() {
         Properties p = new Properties();
         p.setProperty("sandstorm", Boolean.toString(sandstorm));
+        p.setProperty("rain_rings", Boolean.toString(rainRings));
         p.setProperty("storm_grains", Integer.toString(Math.round(stormGrains * 100)));
         p.setProperty("ground_grains", Integer.toString(Math.round(groundGrains * 100)));
         p.setProperty("floating_dust", Integer.toString(Math.round(floatingDust * 100)));
@@ -64,7 +67,7 @@ final class Settings {
         try {
             Files.createDirectories(file.getParent());
             try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                p.store(out, "Atmosphere. sandstorm: true or false. The three amounts: 0 to 100 (percent).");
+                p.store(out, "Atmosphere. sandstorm and rain_rings: true or false. The three amounts: 0 to 100 (percent).");
             }
         } catch (IOException e) {
             Atmosphere.LOG.warn("Could not write {}", file, e);
