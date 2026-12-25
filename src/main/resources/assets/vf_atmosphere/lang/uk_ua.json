@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Небо, туман і кольори",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Кольори неба, туману, хмар і зірок для кожного біому, відстані туману, смуга кольору туману на горизонті та кільце серпанку (з Presentation Tweaks). ВИМК.: небо й туман самої гри.",
   "config.vf_atmosphere.rain": "Вигляд дощу",
   "config.vf_atmosphere.rain.tooltip": "Тонші й світліші струмені дощу та краплі свого кольору в кожному біомі. ВИМК.: дощ самої гри.",
   "config.vf_atmosphere.rain_rings": "Кола від дощу на воді",

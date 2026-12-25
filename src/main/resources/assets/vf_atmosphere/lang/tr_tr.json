@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Gökyüzü, sis ve renkler",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Her biyom için gökyüzü, sis, bulut ve yıldız renkleri, sis mesafeleri, ufuktaki sis rengi şerit ve pus halkası (Presentation Tweaks ile). KAPALI: oyunun kendi gökyüzü ve sisi.",
   "config.vf_atmosphere.rain": "Yağmur görünümü",
   "config.vf_atmosphere.rain.tooltip": "Daha ince, daha açık yağmur çizgileri ve her biyoma göre renkli yağmur damlaları. KAPALI: oyunun kendi yağmuru.",
   "config.vf_atmosphere.rain_rings": "Suda yağmur halkaları",

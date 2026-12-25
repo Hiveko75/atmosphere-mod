@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Niebo, mgła i kolory",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Kolory nieba, mgły, chmur i gwiazd dla każdego biomu, odległości mgły, pas w kolorze mgły na horyzoncie i pierścień zamglenia (z Presentation Tweaks). Wył.: niebo i mgła z gry.",
   "config.vf_atmosphere.rain": "Wygląd deszczu",
   "config.vf_atmosphere.rain.tooltip": "Smuklejsze, jaśniejsze smugi deszczu i krople w kolorze zależnym od biomu. Wył.: deszcz z gry.",
   "config.vf_atmosphere.rain_rings": "Kręgi deszczu na wodzie",

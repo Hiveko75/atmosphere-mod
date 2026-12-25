@@ -35,6 +35,8 @@ public final class SettingsScreen extends OptionsSubScreen {
     protected void addOptions() {
         Settings settings = Atmosphere.settings();
         PackRepository packs = minecraft.getResourcePackRepository();
+        // Sky, fog and haze are left to the mod Atmospherics while that is installed, so their switches are not shown then.
+        if (!Atmosphere.atmosphericsInstalled()) row(pack(packs, "sky_and_fog", Sky.PACK_ID));
         row(pack(packs, "rain", Water.RAIN_LOOK));
         row(toggle("rain_rings", () -> settings.rainRings, on -> {
             settings.rainRings = on;
@@ -48,8 +50,7 @@ public final class SettingsScreen extends OptionsSubScreen {
         row(new Amount("ground_grains", settings.groundGrains, v -> settings.groundGrains = v));
         row(new Amount("floating_dust", settings.floatingDust, v -> settings.floatingDust = v));
         row(pack(packs, "bubbles", Water.BUBBLES));
-        // The haze is left to the mod Atmospherics while that is installed, so its switches are not shown then.
-        if (!Atmosphere.hazeElsewhere()) {
+        if (!Atmosphere.atmosphericsInstalled()) {
             row(toggle("nether_haze", () -> settings.netherHaze, on -> {
                 settings.netherHaze = on;
                 settings.save();

@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "空・霧・色",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "バイオームごとの空・霧・雲・星の色、霧の距離、地平線の霧色の帯、もやの輪（Presentation Tweaks使用時）。オフ：ゲーム本来の空と霧。",
   "config.vf_atmosphere.rain": "雨の見た目",
   "config.vf_atmosphere.rain.tooltip": "より細く明るい雨の筋と、バイオームごとの色の雨粒。オフ：ゲーム本来の雨。",
   "config.vf_atmosphere.rain_rings": "水面の雨の波紋",

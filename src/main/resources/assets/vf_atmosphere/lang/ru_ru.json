@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Небо, туман и цвета",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Цвета неба, тумана, облаков и звёзд для каждого биома, дальность тумана, полоса цвета тумана у горизонта и кольцо дымки (с Presentation Tweaks). Выкл: небо и туман самой игры.",
   "config.vf_atmosphere.rain": "Вид дождя",
   "config.vf_atmosphere.rain.tooltip": "Более тонкие и светлые струи дождя и капли своего цвета в каждом биоме. Выкл: дождь самой игры.",
   "config.vf_atmosphere.rain_rings": "Круги от дождя на воде",

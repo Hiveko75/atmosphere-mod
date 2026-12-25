@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "天空、雾和颜色",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "每个生物群系的天空、雾、云和星星颜色，雾的距离，地平线上的雾色带以及雾霭环（配合Presentation Tweaks）。关：游戏自带的天空和雾。",
   "config.vf_atmosphere.rain": "雨的外观",
   "config.vf_atmosphere.rain.tooltip": "更细、更淡的雨丝，以及每个生物群系颜色不同的雨滴。关：游戏自带的雨。",
   "config.vf_atmosphere.rain_rings": "水面上的雨圈",

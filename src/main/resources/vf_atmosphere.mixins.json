@@ -9,7 +9,8 @@
     "BubblePopParticleMixin",
     "WaterCurrentDownParticleMixin",
     "WaterDropParticleMixin",
-    "SkyRendererMixin"
+    "SkyRendererMixin",
+    "EnvironmentAttributeSystemBuilderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

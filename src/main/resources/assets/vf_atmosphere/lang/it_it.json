@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Cielo, nebbia e colori",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Colori del cielo, della nebbia, delle nuvole e delle stelle per ogni bioma, le distanze della nebbia, la fascia del colore della nebbia all'orizzonte e l'anello di foschia (con Presentation Tweaks). No: il cielo e la nebbia del gioco.",
   "config.vf_atmosphere.rain": "Aspetto della pioggia",
   "config.vf_atmosphere.rain.tooltip": "Strisce di pioggia più sottili e chiare e gocce di un colore diverso per ogni bioma. No: la pioggia del gioco.",
   "config.vf_atmosphere.rain_rings": "Cerchi di pioggia sull'acqua",

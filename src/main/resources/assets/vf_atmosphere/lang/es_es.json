@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Cielo, niebla y colores",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Colores del cielo, la niebla, las nubes y las estrellas para cada bioma, las distancias de la niebla, la franja del color de la niebla en el horizonte y el anillo de bruma (con Presentation Tweaks). NO: el cielo y la niebla del propio juego.",
   "config.vf_atmosphere.rain": "Aspecto de la lluvia",
   "config.vf_atmosphere.rain.tooltip": "Trazos de lluvia más finos y claros, y gotas de un color distinto en cada bioma. NO: la lluvia del propio juego.",
   "config.vf_atmosphere.rain_rings": "Anillos de lluvia en el agua",

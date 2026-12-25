@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Ég, köd és színek",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Biomonként az ég, a köd, a felhők és a csillagok színe, a ködtávolságok, a horizonton a ködszínű sáv és a légköri pára (Presentation Tweaks moddal). Kikapcsolva: a játék saját ege és köde.",
   "config.vf_atmosphere.rain": "Eső kinézete",
   "config.vf_atmosphere.rain.tooltip": "Vékonyabb, világosabb esőcsíkok és biomonként színezett esőcseppek. Kikapcsolva: a játék saját esője.",
   "config.vf_atmosphere.rain_rings": "Esőgyűrűk a vízen",

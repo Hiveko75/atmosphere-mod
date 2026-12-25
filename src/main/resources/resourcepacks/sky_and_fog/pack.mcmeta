@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "description": {
+      "translate": "config.vf_atmosphere.sky_and_fog"
+    },
+    "min_format": 104,
+    "max_format": 104
+  }
+}

@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Céu, neblina e cores",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Cores do céu, da neblina, das nuvens e das estrelas para cada bioma, as distâncias da neblina, a faixa da cor da neblina no horizonte e o anel de névoa (com o Presentation Tweaks). Não: o céu e a neblina do próprio jogo.",
   "config.vf_atmosphere.rain": "Aparência da chuva",
   "config.vf_atmosphere.rain.tooltip": "Riscos de chuva mais finos e claros, e gotas com uma cor para cada bioma. Não: a chuva do próprio jogo.",
   "config.vf_atmosphere.rain_rings": "Anéis de chuva na água",

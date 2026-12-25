@@ -78,6 +78,7 @@ public class Build {
         run(List.of("java","-ea","-cp",tests+File.pathSeparator+classes+File.pathSeparator+cp,"vf.atmosphere.TestDust"));
         run(List.of("java","-ea","-cp",tests+File.pathSeparator+classes+File.pathSeparator+cp,"vf.atmosphere.TestEndVeil"));
         run(List.of("java","-ea","-cp",tests+File.pathSeparator+classes+File.pathSeparator+cp,"vf.atmosphere.TestHaze"));
+        run(List.of("java","-ea","-cp",tests+File.pathSeparator+classes+File.pathSeparator+cp,"vf.atmosphere.TestSky"));
         Path jar=out.resolve("atmosphere-0.1.0+26.4.1.jar");
         try(var z=new JarOutputStream(Files.newOutputStream(jar))){
             for(Path root:List.of(classes,Path.of("src/main/resources")))try(var files=Files.walk(root)){

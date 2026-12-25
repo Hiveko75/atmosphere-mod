@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Himmel, Nebel und Farben",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Himmels-, Nebel-, Wolken- und Sternfarben für jedes Biom, die Nebelentfernungen, der Streifen in Nebelfarbe am Horizont und der Dunstring (mit Presentation Tweaks). Aus: Himmel und Nebel des Spiels.",
   "config.vf_atmosphere.rain": "Regenaussehen",
   "config.vf_atmosphere.rain.tooltip": "Schlankere, hellere Regenstreifen und Regentropfen in einer Farbe je Biom. Aus: der eigene Regen des Spiels.",
   "config.vf_atmosphere.rain_rings": "Regenringe auf Wasser",

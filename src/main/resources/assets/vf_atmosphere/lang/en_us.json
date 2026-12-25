@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Sky, fog and colours",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Sky, fog, cloud and star colours for every biome, the fog distances, the band of fog colour at the horizon and the haze ring (with Presentation Tweaks). Off: the game's own sky and fog.",
   "config.vf_atmosphere.rain": "Rain look",
   "config.vf_atmosphere.rain.tooltip": "Slimmer, lighter rain streaks and rain drops in a colour per biome. Off: the game's own rain.",
   "config.vf_atmosphere.rain_rings": "Rain rings on water",

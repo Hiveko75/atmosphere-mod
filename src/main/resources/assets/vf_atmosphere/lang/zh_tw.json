@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "天空、霧與顏色",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "每個生態域的天空、霧、雲與星星顏色，霧的距離，地平線上的霧色帶以及霧靄環（搭配 Presentation Tweaks）。關閉：遊戲本身的天空與霧。",
   "config.vf_atmosphere.rain": "雨的外觀",
   "config.vf_atmosphere.rain.tooltip": "更細、更淡的雨絲，以及每個生態域顏色不同的雨滴。關閉：遊戲本身的雨。",
   "config.vf_atmosphere.rain_rings": "水面上的雨圈",

@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "하늘, 안개, 색",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "생물 군계마다 하늘, 안개, 구름, 별의 색, 안개 거리, 지평선의 안개 색 띠, 연무 고리(Presentation Tweaks 사용 시). 꺼짐: 게임 자체의 하늘과 안개.",
   "config.vf_atmosphere.rain": "비의 모습",
   "config.vf_atmosphere.rain.tooltip": "더 가늘고 밝은 빗줄기와 생물 군계마다 다른 색의 빗방울. 꺼짐: 게임 자체의 비.",
   "config.vf_atmosphere.rain_rings": "물 위의 빗물 고리",

@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Lucht, mist en kleuren",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Kleuren van lucht, mist, wolken en sterren voor elk bioom, de mistafstanden, de band in mistkleur aan de horizon en de nevelring (met Presentation Tweaks). UIT: de eigen lucht en mist van het spel.",
   "config.vf_atmosphere.rain": "Uiterlijk van regen",
   "config.vf_atmosphere.rain.tooltip": "Slankere, lichtere regenstrepen en regendruppels in een kleur per bioom. UIT: de eigen regen van het spel.",
   "config.vf_atmosphere.rain_rings": "Regenkringen op water",

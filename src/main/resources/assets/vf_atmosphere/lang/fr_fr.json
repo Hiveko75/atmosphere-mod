@@ -1,5 +1,7 @@
 {
   "config.vf_atmosphere.header": "Atmosphere",
+  "config.vf_atmosphere.sky_and_fog": "Ciel, brouillard et couleurs",
+  "config.vf_atmosphere.sky_and_fog.tooltip": "Couleurs du ciel, du brouillard, des nuages et des étoiles pour chaque biome, distances du brouillard, bande de la couleur du brouillard à l'horizon et anneau de brume (avec Presentation Tweaks). Non : le ciel et le brouillard du jeu.",
   "config.vf_atmosphere.rain": "Aspect de la pluie",
   "config.vf_atmosphere.rain.tooltip": "Traînées de pluie plus fines et plus claires, et gouttes d'une couleur propre à chaque biome. Non : la pluie du jeu.",
   "config.vf_atmosphere.rain_rings": "Cercles de pluie sur l'eau",

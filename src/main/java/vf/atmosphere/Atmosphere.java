@@ -69,10 +69,10 @@ public final class Atmosphere implements ClientModInitializer {
     }
 
     /**
-     * True while the mod Atmospherics is installed: it draws its own haze in the same biomes, and two layers of
-     * haze are never wanted.
+     * True while the mod Atmospherics is installed: it has its own sky, fog and haze for the same biomes, and two
+     * of each are never wanted.
      */
-    static boolean hazeElsewhere() {
+    static boolean atmosphericsInstalled() {
         return FabricLoader.getInstance().isModLoaded("atmospherics");
     }
 
@@ -93,12 +93,14 @@ public final class Atmosphere implements ClientModInitializer {
             pack(mod, Water.RAIN_LOOK, "rain", PackActivationType.DEFAULT_ENABLED);
             pack(mod, Water.BUBBLES, "bubbles", PackActivationType.DEFAULT_ENABLED);
             pack(mod, EndVeilRenderer.PACK_ID, "end_veil", PackActivationType.DEFAULT_ENABLED);
+            pack(mod, Sky.PACK_ID, "sky_and_fog", PackActivationType.DEFAULT_ENABLED);
             pack(mod, ATMOSPHERICS_PRESET, "atmospherics_preset", PackActivationType.NORMAL);
         });
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.parse("vf_atmosphere:settings"),
             (ResourceManagerReloadListener) manager -> {
                 EndVeilRenderer.reload(manager);
                 HazeRenderer.reload(manager);
+                Sky.reload(manager);
                 packsLoaded = true;
             });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> dispatcher.register(
@@ -193,6 +195,8 @@ public final class Atmosphere implements ClientModInitializer {
         if (packsLoaded) {
             packsLoaded = false;
             Water.refresh(packDraws);
+            // Sky, fog and colours: not where the resource pack sets them through Polytone, and not beside Atmospherics.
+            Sky.choose(Sky.enabled() && !packDraws && !atmosphericsInstalled(), false, false);
         }
         if (level == null || client.player == null || failed) {
             frame = null;
@@ -219,7 +223,7 @@ public final class Atmosphere implements ClientModInitializer {
         }
         // The haze: not where the resource pack draws it through Polytone, and not beside Atmospherics' own.
         Haze.Packet puffs = null;
-        if (!packDraws && !hazeElsewhere() && HazeRenderer.ready()
+        if (!packDraws && !atmosphericsInstalled() && HazeRenderer.ready()
                 && (settings.netherHaze || settings.endHaze || settings.overworldHaze)) {
             puffs = haze.tick(client, level, settings);
             hazing = true;
