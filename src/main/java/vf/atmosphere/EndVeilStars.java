@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  * ({@code end_veil_tables.glsl}), so the picture the mod hands to the shader can never differ from the tables.
  *
  * <p>The list is laid out as a picture of {@link #WIDTH} pixels in a row: the tile entries first
- * ({@link #TILES} of them: six cube faces of 16 x 16 tiles), then the stars. One pixel holds one 32-bit entry, its
+ * ({@link #TILES} of them: six cube faces of {@link #TILES_ACROSS} x {@link #TILES_ACROSS} tiles), then the stars. One pixel holds one 32-bit entry, its
  * lowest eight bits in red, the next in green and blue, the highest in alpha. The shader reads a pixel back exactly
  * ({@code texelFetch}), so every star keeps its place, brightness and colour.
  *
@@ -17,8 +17,15 @@ import java.util.regex.Pattern;
 public final class EndVeilStars {
     /** Pixels in a row. The shader has the same number ({@code index & 127}, {@code index >> 7}). */
     public static final int WIDTH = 128;
-    /** Tile entries before the first star. The shader has the same number ({@code 1536 + index}). */
-    public static final int TILES = 6 * 16 * 16;
+    /**
+     * Tiles along one side of a cube face. A face is 1024 x 1024 places, so a tile is 32 x 32 of them. The shader
+     * has the same numbers ({@code EV_TILES_ACROSS}, {@code EV_TILE_SIZE}).
+     */
+    public static final int TILES_ACROSS = 32;
+    /** Places along one side of a cube face, and how far beyond its edges a tile lists stars. */
+    public static final int PLACES = 1024, MARGIN = 5;
+    /** Tile entries before the first star. The shader has the same number ({@code EV_TILES}). */
+    public static final int TILES = 6 * TILES_ACROSS * TILES_ACROSS;
 
     private static final Pattern TABLE = Pattern.compile(
         "const\\s+uvec4\\s+(EV_TILE|EV_STARS)\\s*\\[\\s*(\\d+)\\s*]\\s*=\\s*uvec4\\s*\\[\\s*\\d+\\s*]\\s*\\((.*?)\\)\\s*;", Pattern.DOTALL);

@@ -118,6 +118,76 @@ public final class TestEndVeil {
         System.out.println("One texture bind in the End sky draw");
     }
 
+    /**
+     * What the shader relies on when it looks at one tile only: a tile lists every star in it and within 5 places
+     * of its edges, and no other; the 3665 stars are all there; and a star keeps its place in the order wherever
+     * it is listed, so a pixel adds up its stars in the same order whatever the tile size.
+     */
+    private static void tiles(int[] entries) {
+        int across = EndVeilStars.TILES_ACROSS, size = EndVeilStars.PLACES / across, margin = EndVeilStars.MARGIN;
+        assert across * size == EndVeilStars.PLACES && margin < size;
+        int distinct = 0;
+        for (int face = 0; face < 6; face++) {
+            // Every star of the face with the tile it lies in, in the order of that tile's list.
+            List<List<Integer>> home = new ArrayList<>();
+            for (int i = 0; i < across * across; i++) home.add(new ArrayList<>());
+            for (int j = 0; j < across; j++) {
+                for (int k = 0; k < across; k++) {
+                    int entry = entries[(face * across + j) * across + k], first = entry & 0xffffff, count = entry >>> 24;
+                    for (int i = 0; i < count; i++) {
+                        int star = entries[EndVeilStars.TILES + first + i], x = star & 1023, y = star >>> 10 & 1023;
+                        assert x >= k * size - margin && x < (k + 1) * size + margin
+                            && y >= j * size - margin && y < (j + 1) * size + margin : "a star outside its tile's reach";
+                        if (x / size == k && y / size == j) {
+                            home.get(j * across + k).add(star);
+                            distinct++;
+                        }
+                    }
+                }
+            }
+            for (int j = 0; j < across; j++) {
+                for (int k = 0; k < across; k++) {
+                    int entry = entries[(face * across + j) * across + k], first = entry & 0xffffff, count = entry >>> 24;
+                    List<Integer> listed = new ArrayList<>();
+                    for (int i = 0; i < count; i++) listed.add(entries[EndVeilStars.TILES + first + i]);
+                    // Everything within reach lies in this tile or in one of the eight around it.
+                    int wanted = 0;
+                    for (int dj = -1; dj <= 1; dj++) {
+                        for (int dk = -1; dk <= 1; dk++) {
+                            int nj = j + dj, nk = k + dk;
+                            if (nj < 0 || nk < 0 || nj >= across || nk >= across) continue;
+                            for (int star : home.get(nj * across + nk)) {
+                                int x = star & 1023, y = star >>> 10 & 1023;
+                                if (x < k * size - margin || x >= (k + 1) * size + margin
+                                    || y < j * size - margin || y >= (j + 1) * size + margin) continue;
+                                wanted++;
+                                assert listed.contains(star) : "a star within reach of a tile is missing from it";
+                            }
+                        }
+                    }
+                    assert wanted == count : "tile " + j + "," + k + " of face " + face + " lists " + count + ", reach holds " + wanted;
+                    // The stars of the tile itself come in the same order in every tile that lists them.
+                    for (int dj = -1; dj <= 1; dj++) {
+                        for (int dk = -1; dk <= 1; dk++) {
+                            int nj = j + dj, nk = k + dk;
+                            if (nj < 0 || nk < 0 || nj >= across || nk >= across) continue;
+                            int other = entries[(face * across + nj) * across + nk], from = other & 0xffffff, n = other >>> 24;
+                            int last = -1;
+                            for (int star : home.get(j * across + k)) {
+                                int at = -1;
+                                for (int i = 0; i < n; i++) if (entries[EndVeilStars.TILES + from + i] == star) at = i;
+                                if (at < 0) continue;
+                                assert at > last : "two stars change places between tiles";
+                                last = at;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert distinct == 3665 : distinct + " stars";
+    }
+
     /** The star picture's numbers are the shader file's numbers, in the layout the shader reads. */
     private static void stars() throws Exception {
         String shader = Files.readString(Path.of("src/main/resources/assets/vf_atmosphere/shaders/include/end_veil_tables.glsl"));
@@ -132,12 +202,17 @@ public final class TestEndVeil {
         }
         assert expected.size() == entries.length : expected.size() + " numbers in the file, " + entries.length + " read";
         for (int i = 0; i < entries.length; i++) assert entries[i] == expected.get(i) : "entry " + i;
-        assert entries.length == EndVeilStars.TILES + 4868 : entries.length;
+        assert entries.length == EndVeilStars.TILES + 6296 : entries.length;
         // What the shader has as plain numbers.
         String sky = Files.readString(Path.of("src/main/resources/assets/vf_atmosphere/shaders/include/end_veil_sky.glsl"));
         assert EndVeilStars.WIDTH == 128 && sky.contains("ivec2(index & 127, index >> 7)");
-        assert EndVeilStars.TILES == 1536 && sky.contains("evEntry(1536 + (index))");
-        assert EndVeilStars.height(entries.length) == 51;
+        assert EndVeilStars.TILES == 6144 && EndVeilStars.TILES_ACROSS == 32;
+        assert sky.contains("#define EV_TILES 6144\n") && sky.contains("#define EV_TILES_ACROSS 32\n")
+            && sky.contains("#define EV_TILE_SIZE 32.0\n") && sky.contains("evEntry(EV_TILES + (index))")
+            && sky.contains("ivec2 tile = ivec2(pos/EV_TILE_SIZE);")
+            && sky.contains("int key = (face*EV_TILES_ACROSS+tile.y)*EV_TILES_ACROSS+tile.x;");
+        assert EndVeilStars.height(entries.length) == 98;
+        tiles(entries);
         int most = 0, drawn = 0;
         for (int i = 0; i < EndVeilStars.TILES; i++) {
             most = Math.max(most, entries[i] >>> 24);
@@ -145,7 +220,9 @@ public final class TestEndVeil {
         }
         // The star table is filled up to whole groups of four with empty entries.
         int stars = entries.length - EndVeilStars.TILES;
-        assert most == 21 && drawn <= stars && stars - drawn < 4 : most + " " + drawn;
+        assert most == 9 && drawn <= stars && stars - drawn < 4 : most + " " + drawn;
+        // On average about one star to go through for a pixel (3.17 with tiles of 64 places).
+        assert drawn == 6296 && Math.abs(drawn / (double) EndVeilStars.TILES - 1.025) < 0.001 : drawn;
         for (int i = EndVeilStars.TILES + drawn; i < entries.length; i++) assert entries[i] == 0;
         for (String broken : new String[]{"", shader.replace("EV_STARS", "EV_OTHER"), shader.replaceFirst("0x[0-9a-f]+u, ", "")}) {
             try {

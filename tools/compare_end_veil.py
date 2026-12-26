@@ -19,8 +19,10 @@ import moderngl
 BASE = "562dec24b25e455242173067175ba2f358a4cdae"
 OLD = "src/main/resources/resourcepacks/end_veil/"
 NEW = Path("src/main/resources/")
-RESOLUTION = 128
+RESOLUTION = 128   # pixels along a cube face; --resolution sets another number
 PHASES = (0.0, 0.125, 0.5, 0.99999)
+# Tile entries before the first star, as the shader and EndVeilStars have it.
+TILES = int(re.search(r"#define EV_TILES (\d+)", (NEW / "assets/vf_atmosphere/shaders/include/end_veil_sky.glsl").read_text()).group(1))
 INCLUDE = re.compile(r"^\s*#include\s+<([^:>]+):([^>]+)>\s*$", re.M)
 
 
@@ -47,7 +49,7 @@ def star_picture(ctx):
     """The two star tables as RGBA pixels: 128 in a row, tiles first, one 32-bit entry per pixel, low byte in red."""
     text = (NEW / "assets/vf_atmosphere/shaders/include/end_veil_tables.glsl").read_text(encoding="utf-8")
     entries = []
-    for name, count in (("EV_TILE", 1536), ("EV_STARS", None)):
+    for name, count in (("EV_TILE", TILES), ("EV_STARS", None)):
         body = re.search(r"const uvec4 %s\[\d+\] = uvec4\[\d+\]\((.*?);" % name, text, re.S).group(1)
         numbers = [int(n, 16) for n in re.findall(r"0x([0-9a-fA-F]+)u", body)]
         assert count is None or len(numbers) == count, (name, len(numbers))
@@ -58,6 +60,11 @@ def star_picture(ctx):
     texture = ctx.texture((width, height), 4, data)
     texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
     return texture
+
+
+def differences(a, b):
+    """The channels that differ, as how much each differs. Two equal pictures are the usual case."""
+    return [] if a == b else [abs(x - y) for x, y in zip(a, b) if x != y]
 
 
 def with_define(text, name):
@@ -77,9 +84,13 @@ def add(a, b, c, u, v):
 
 
 def main():
+    global RESOLUTION
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("client_jar")
+    parser.add_argument("--resolution", type=int, default=RESOLUTION,
+                        help="pixels along a cube face (default %(default)s); a face has 1024 places for stars")
     args = parser.parse_args()
+    RESOLUTION = args.resolution
     ctx = moderngl.create_standalone_context(require=330, backend="egl")
     with zipfile.ZipFile(args.client_jar) as game:
         old = ctx.program(
@@ -147,16 +158,16 @@ def main():
             b = fbo.read(components=4, alignment=1)
             if a == bytes(len(a)):
                 raise AssertionError("Original shader rendered blank")
-            deltas = [abs(x - y) for x, y in zip(a, b)]
-            maximum = max(maximum, max(deltas))
-            changed += sum(delta != 0 for delta in deltas)
-            total += len(deltas)
+            deltas = differences(a, b)
+            maximum = max(maximum, max(deltas, default=0))
+            changed += len(deltas)
+            total += len(a)
             fbo.clear()
             picture_vao.render()
             c = fbo.read(components=4, alignment=1)
-            deltas = [abs(x - y) for x, y in zip(a, c)]
-            picture_maximum = max(picture_maximum, max(deltas))
-            picture_changed += sum(delta != 0 for delta in deltas)
+            deltas = differences(a, c)
+            picture_maximum = max(picture_maximum, max(deltas, default=0))
+            picture_changed += len(deltas)
         old_vao.release()
         new_vao.release()
         picture_vao.release()

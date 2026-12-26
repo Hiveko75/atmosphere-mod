@@ -3,6 +3,12 @@
 
 #include <vf_atmosphere:end_veil_tables.glsl>
 
+// The tiles of the star lookup: a cube face is 1024 x 1024 places, a tile 32 x 32 of them, so a face has 32 x 32
+// tiles and the sky 6144. EndVeilStars has the same numbers; tools/retile_end_veil.py writes tables for another size.
+#define EV_TILE_SIZE 32.0
+#define EV_TILES_ACROSS 32
+#define EV_TILES 6144
+
 // A table entry comes either from the tables in the shader or, with END_VEIL_STAR_TEXTURE, from a picture that holds
 // the same numbers: one 32-bit entry in each pixel, 128 pixels in a row, the tile entries first, then the stars.
 // Tables built into a shader for Vulkan are filled in again for every pixel unless the graphics driver removes that.
@@ -14,7 +20,7 @@ uint evEntry(int index) {
     return part.r | (part.g << 8u) | (part.b << 16u) | (part.a << 24u);
 }
 #define EV_TILE_ENTRY(key) evEntry(key)
-#define EV_STAR_ENTRY(index) evEntry(1536 + (index))
+#define EV_STAR_ENTRY(index) evEntry(EV_TILES + (index))
 #else
 #define EV_TILE_ENTRY(key) EV_TILE[(key)>>2][(key)&3]
 #define EV_STAR_ENTRY(index) EV_STARS[(index)>>2][(index)&3]
@@ -121,8 +127,8 @@ vec3 evStars(vec3 r, float pixel, float time) {
     }
     float major = max(a.x,max(a.y,a.z));
     vec2 pos = clamp((uv/major+1.0)*511.5,0.0,1023.0);
-    ivec2 tile = ivec2(pos/64.0);
-    int key = face*256+tile.y*16+tile.x;
+    ivec2 tile = ivec2(pos/EV_TILE_SIZE);
+    int key = (face*EV_TILES_ACROSS+tile.y)*EV_TILES_ACROSS+tile.x;
     uint range = EV_TILE_ENTRY(key);
     int first = int(range & 0x00ffffffu);
     int count = int(range >> 24u);
