@@ -12,11 +12,24 @@ layout(std140) uniform DustView {
     mat4 viewRotation;
     vec4 originAndPartial;  // the packet's block minus the camera, and the part of the tick that has passed
     vec4 box;               // the box one spawn's grains are spread over
-    ivec4 originBlock;      // the packet's block
-    ivec4 kind;             // height of height value 0, 1 to hide grains under roofs, grains per spawn
+    ivec4 originBlock;      // the packet's block; w: the texel where the height map starts in DustData
+    ivec4 kind;             // height of height value 0, 1 to hide grains under roofs, grains per spawn;
+                            // w: the texel where this kind's spawns start in DustData
 };
+
+#ifdef ATMOSPHERE_RESIDENT_BUFFER
+// One tick's spawns and height map in one buffer that stays on the graphics card. A texel is four 32-bit numbers;
+// the floats are stored bit for bit, as the game's terrain shader reads its vertices.
+uniform usamplerBuffer DustData;
+vec4 grain(int index) { return uintBitsToFloat(texelFetch(DustData, kind.w + index)); }
+uvec4 heightWords(int index) { return texelFetch(DustData, originBlock.w + index); }
+#else
+// The same, written anew on every frame: 256 spawns to a block, one draw call for each block.
 layout(std140) uniform DustGrains { vec4 grains[1024]; };
 layout(std140) uniform DustHeights { uvec4 heights[1024]; };
+vec4 grain(int index) { return grains[index]; }
+uvec4 heightWords(int index) { return heights[index]; }
+#endif
 
 uniform sampler2D Sampler2; // the game's light map
 
@@ -44,10 +57,10 @@ void main() {
     int perSpawn = max(kind.z, 1);
     int spawn = gl_InstanceIndex / perSpawn;
     int piece = gl_InstanceIndex - spawn * perSpawn;
-    vec4 place = grains[spawn * 4];
-    vec4 flight = grains[spawn * 4 + 1];
-    vec4 tint = grains[spawn * 4 + 2];
-    vec4 light = grains[spawn * 4 + 3];
+    vec4 place = grain(spawn * 4);
+    vec4 flight = grain(spawn * 4 + 1);
+    vec4 tint = grain(spawn * 4 + 2);
+    vec4 light = grain(spawn * 4 + 3);
 
     float age = place.w + originAndPartial.w;
     float life = flight.w;
@@ -65,7 +78,7 @@ void main() {
     if (kind.y != 0 && abs(fromCamera.x) < 62.0 && abs(fromCamera.z) < 62.0) {
         ivec2 column = (originBlock.xz + ivec2(floor(centre.xz))) & 127;
         int index = column.x + 128 * column.y;
-        uint word = heights[index >> 4][(index >> 2) & 3];
+        uint word = heightWords(index >> 4)[(index >> 2) & 3];
         int top = kind.x + int((word >> uint((index & 3) * 8)) & 255u);
         if (float(originBlock.y) + centre.y < float(top)) {
             return;

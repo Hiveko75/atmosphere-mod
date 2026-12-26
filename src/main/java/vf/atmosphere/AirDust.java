@@ -29,7 +29,8 @@ final class AirDust {
     static final int RECORD = 16;
     /** Columns of the height map: 128 x 128 blocks around the camera. */
     static final int MAP = 128, COLUMNS = MAP * MAP;
-    private static final int OPEN_LIMIT = 5400, SHELTERED_LIMIT = 3000;
+    /** The most spawns of each kind in a packet. */
+    static final int OPEN_LIMIT = 5400, SHELTERED_LIMIT = 3000;
 
     /**
      * What the drawing needs for one tick. Places are relative to the block (x, y, z). heights holds one byte per

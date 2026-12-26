@@ -18,7 +18,17 @@ layout(std140) uniform HazeView {
     mat4 viewRotation;
     vec4 originAndPartial;  // the packet's block minus the camera, and the part of the tick that has passed
 };
+
+#ifdef ATMOSPHERE_RESIDENT_BUFFER
+// One tick's puffs in a buffer that stays on the graphics card. A texel is four 32-bit numbers; the floats are
+// stored bit for bit, as the game's terrain shader reads its vertices.
+uniform usamplerBuffer HazeData;
+vec4 puff(int index) { return uintBitsToFloat(texelFetch(HazeData, index)); }
+#else
+// The same, written anew on every frame: 256 puffs to a block, one draw call for each block.
 layout(std140) uniform HazePuffs { vec4 puffs[1024]; };
+vec4 puff(int index) { return puffs[index]; }
+#endif
 
 uniform sampler2D Sampler2; // the game's light map
 
@@ -43,10 +53,10 @@ void main() {
     texCoord = vec2(0.0);
     puffColor = vec4(0.0);
 
-    vec4 place = puffs[gl_InstanceIndex * 4];
-    vec4 flight = puffs[gl_InstanceIndex * 4 + 1];
-    vec4 tint = puffs[gl_InstanceIndex * 4 + 2];
-    vec4 shape = puffs[gl_InstanceIndex * 4 + 3];
+    vec4 place = puff(gl_InstanceIndex * 4);
+    vec4 flight = puff(gl_InstanceIndex * 4 + 1);
+    vec4 tint = puff(gl_InstanceIndex * 4 + 2);
+    vec4 shape = puff(gl_InstanceIndex * 4 + 3);
 
     float life = shape.w;
     float age = place.w + originAndPartial.w;

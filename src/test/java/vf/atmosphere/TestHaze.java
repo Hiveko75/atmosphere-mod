@@ -9,6 +9,7 @@ public final class TestHaze {
     public static void main(String[] args) throws Exception {
         rates();
         ring();
+        resident();
         if (Arrays.asList(args).contains("--shaders")) {
             Path resources = Path.of("src/main/resources");
             for (boolean zeroToOne : new boolean[]{false, true}) {
@@ -16,10 +17,58 @@ public final class TestHaze {
                     Set.of("Fog", "Sampler0", "Sampler2", "HazeView", "HazePuffs"));
                 TestEndVeil.compile(DustRenderer.PIPELINE, resources, zeroToOne,
                     Set.of("Fog", "Sampler2", "DustView", "DustGrains", "DustHeights"));
+                // The pipelines that read a tick's data from a buffer on the graphics card: no blocks of spawns.
+                Set<String> haze = TestEndVeil.compile(HazeRenderer.RESIDENT_PIPELINE, resources, zeroToOne,
+                    Set.of("Fog", "Sampler0", "Sampler2", "HazeView", "HazeData"));
+                assert !haze.contains("HazePuffs") : haze;
+                Set<String> dust = TestEndVeil.compile(DustRenderer.RESIDENT_PIPELINE, resources, zeroToOne,
+                    Set.of("Fog", "Sampler2", "DustView", "DustData"));
+                assert !dust.contains("DustGrains") && !dust.contains("DustHeights") : dust;
             }
         }
         System.out.println("Haze checks passed");
     }
+
+    /**
+     * The buffer that stays on the graphics card: sizes, where the parts of a packet lie in it, and that a float
+     * arrives bit for bit as the 32-bit number the shader reads.
+     */
+    private static void resident() {
+        assert ResidentBuffer.TEXEL_BYTES == 16 && DustRenderer.SPAWN_TEXELS == 4 && HazeRenderer.PUFF_TEXELS == 4;
+        assert DustRenderer.SHELTERED_BASE == 21600 && DustRenderer.HEIGHTS_BASE == 33600 && DustRenderer.TEXELS == 34624;
+        assert HazeRenderer.TEXELS == 36000;
+        // Every graphics card the game runs on can read at least 65,536 texels from such a buffer.
+        assert DustRenderer.TEXELS <= 65536 && HazeRenderer.TEXELS <= 65536;
+
+        java.nio.ByteOrder order = java.nio.ByteOrder.nativeOrder();
+        float[] puffs = new float[3 * Haze.RECORD];
+        for (int i = 0; i < puffs.length; i++) puffs[i] = i * 0.37f - 5f;
+        java.nio.ByteBuffer buffer = java.nio.ByteBuffer.allocateDirect(HazeRenderer.TEXELS * 16).order(order);
+        HazeRenderer.write(buffer, new Haze.Packet(1, 2, 3, puffs, 2));
+        for (int i = 0; i < 2 * Haze.RECORD; i++) assert buffer.getInt(i * 4) == Float.floatToRawIntBits(puffs[i]) : i;
+        assert buffer.getInt(2 * Haze.RECORD * 4) == 0 : "only the puffs counted are written";
+        assert buffer.position() == 0 : "the buffer itself is left as it was";
+
+        float[] open = new float[5 * AirDust.RECORD], sheltered = new float[4 * AirDust.RECORD];
+        for (int i = 0; i < open.length; i++) open[i] = 1f + i;
+        for (int i = 0; i < sheltered.length; i++) sheltered[i] = -1f - i;
+        int[] heights = new int[AirDust.COLUMNS / 4];
+        for (int i = 0; i < heights.length; i++) heights[i] = i * 0x01020305;
+        buffer = java.nio.ByteBuffer.allocateDirect(DustRenderer.TEXELS * 16).order(order);
+        DustRenderer.write(buffer, new AirDust.Packet(0, 0, 0, open, 4, sheltered, 3, heights, 60));
+        for (int i = 0; i < 4 * AirDust.RECORD; i++) assert buffer.getFloat(i * 4) == open[i] : i;
+        assert buffer.getInt(4 * AirDust.RECORD * 4) == 0 : "only the open spawns counted are written";
+        int at = DustRenderer.SHELTERED_BASE * 16;
+        for (int i = 0; i < 3 * AirDust.RECORD; i++) assert buffer.getFloat(at + i * 4) == sheltered[i] : i;
+        assert buffer.getInt(at + 3 * AirDust.RECORD * 4) == 0;
+        at = DustRenderer.HEIGHTS_BASE * 16;
+        // The shader reads the height word of column index as texel (index >> 4), part (index >> 2) & 3.
+        for (int index = 0; index < AirDust.COLUMNS; index += 37) {
+            assert buffer.getInt(at + (index >> 4) * 16 + ((index >> 2) & 3) * 4) == heights[index >> 2] : index;
+        }
+        assert at + heights.length * 4 == buffer.capacity() : "the height map ends the buffer";
+    }
+
 
     private static void near(double value, double expected, String what) {
         assert Math.abs(value - expected) < 1e-4 : what + ": " + value + " instead of " + expected;

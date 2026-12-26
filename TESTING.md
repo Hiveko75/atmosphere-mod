@@ -97,6 +97,48 @@ Not checked: anything on screen in the game, both graphics back ends, frame time
 
 The measurements below were made with the first prototype (source `fe70f21`), which drew one simplified kind of grain in two modes. They say nothing about the rewrite.
 
+### Four changes for speed (26 December 2026)
+
+After a review of the code at `bf07793`. None of the four changes what is drawn. Checked on Linux (JDK 25, Minecraft
+26.4.1 client) without the game running; **nothing was measured and nothing ran in the game.**
+
+1. **Dust and haze stay on the graphics card.** A tick's spawns, height map and puffs were written anew on every
+   frame (at the limits 34 blocks of 16 KiB for the dust and 36 for the haze, one draw call each). Now they are
+   written once a tick into a buffer of texels and drawn in two calls (dust) and one (haze). `ResidentBuffer` uses
+   the game's `MappableRingBuffer` exactly as `CloudRenderer` does for its cloud faces (usage 258, `rotate()`, then
+   `currentBuffer().map(false, true)`, bound whole), and the texel format of the game's terrain vertices
+   (`RGBA32_UINT`, floats read with `uintBitsToFloat`). The dust needs 34,624 texels and the haze 36,000; the game
+   reports the card's limit (`maxTexelBufferElements`), and the mod uses the old way when it is lower.
+   - `TestHaze`: the layout of both buffers (bases, sizes, a float arrives bit for bit, the height word the shader
+     reads); with `--shaders` the game's compiler accepts `pipeline/dust_resident` and `pipeline/haze_resident` in
+     both depth conventions, with `DustData` / `HazeData` and without the blocks.
+   - `tools/resident_buffer_test.py` draws both ways on Mesa llvmpipe and compares the pictures bit for bit: six
+     dust cases (up to the most a packet can hold, with and without roofs in the height map) and four haze cases,
+     largest difference 0 in all. Two more checks show that the height map in the buffer does hide grains.
+   - `tools/haze_shader_test.py`: still 110 of 110 with the changed shader.
+   - Not tried: a real graphics card, Vulkan, the Mac. `gpu_upload=frame` in the settings file is the old way.
+2. **End Veil: tiles of 32 places for the star lookup** (64 before). A pixel goes through 1.03 stars on average,
+   not 3.17; the most in one tile is 9, not 21. The picture is 128 x 98 pixels now (12,440 entries: 6,144 tiles, then
+   6,296 star entries; 128 x 51 and 6,404 before).
+   - `tools/retile_end_veil.py 32` wrote the tables from the old ones. Its result is the same text as the pack's
+     generator (`VeilTables.java`) writes with `SIZE=32` (tried with a scratch copy of the generator; the pack's
+     repository was not changed and still has 64). Run with 64 it leaves the old file as it was, byte for byte.
+   - `TestEndVeil`: every tile lists exactly the stars in it and within 5 places of its edges, all 3,665 stars are
+     there, and a star keeps its place in the order in every tile that lists it.
+   - `tools/compare_end_veil.py` against the original shader: none of 1,572,864 channels differ at 128 x 128, and
+     none of 100,663,296 at 1024 x 1024 (`--resolution 1024`, one pixel for every star place), for the tables and
+     for the picture.
+   - The tables inside the shader (`end_veil_stars=tables`) are about twice as long now.
+3. **Rain rings alone: no looks while no water is in reach.** `GroundEmitter.waterNear` asks the chunk sections
+   within 48 blocks twice a second whether their lists of blocks hold water (`LevelChunkSection.maybeHas`, read in
+   the game's code: a section with a very long list always answers yes). Only compiled; it needs a world.
+   The 16 blocks beyond the looks' reach cover half a second at up to 32 blocks a second; a faster flight can bring
+   the first rings at the far edge up to half a second late.
+4. **A rain ring looks its light up once a tick.** Before, each of its two sides did on every frame.
+   `TestDust`: one lookup a tick over a ring's whole life at six frames a tick.
+
+All five test programs pass with assertions on.
+
 # Sandstorm prototype 0.1.0 (first prototype)
 
 ## RTX 5090, Minecraft 26.4.1

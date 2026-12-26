@@ -87,6 +87,7 @@ The storm is on after installing. The settings screen opens from Mod Menu's Conf
 | Overworld haze | on, off | `overworld_haze` in the file |
 | End Veil | on, off | resource pack inside the mod |
 | End Veil's stars | texture, tables | `end_veil_stars` in the file, not on the settings screen |
+| Dust and haze on the graphics card | tick, frame | `gpu_upload` in the file, not on the settings screen |
 | Settings for Atmospherics | on, off | resource pack inside the mod, off at first |
 
 Rain look, bubbles and Atmospherics settings are carried as resource packs of their own. End Veil keeps the same
@@ -106,6 +107,13 @@ they are part of the shader itself, as in the resource pack. Both draw the same 
 there because a shader built for Vulkan fills its tables in again for every pixel unless the graphics driver removes
 that, which can make the End sky very slow. The value `tables` is kept so the two can be compared: change the line in
 `config/atmosphere.properties` and run `/atmosphere`, which reads the file again.
+
+The dust in the air and the haze change once a tick. With `gpu_upload=tick`, the setting after installing, the mod
+writes them to the graphics card once a tick and they stay there; a frame draws each kind in one call. With
+`gpu_upload=frame` everything is written anew on every frame and drawn in many small calls, as the mod did before.
+Both draw the same picture. The mod goes back to `frame` by itself, with a line in the log, when the graphics card
+cannot read a buffer of that size in a shader or the new way fails. The value `frame` is kept to compare the two and
+as a way out: change the line and run `/atmosphere`.
 
 **Settings for Atmospherics** is only shown while the mod Atmospherics is installed. The mod carries the Atmosphere
 pack's settings for Atmospherics as a resource pack of its own, off at first. Switching it on puts that pack into
@@ -140,7 +148,9 @@ them to the game's particle engine, which ticks, lights and draws them and colli
 override none of the game's drawing methods, so AsyncParticles can use its fast drawing for them, and they count
 against limits of their own (1,680 storm grains, 1,600 ground grains, 8 tumbleweeds) through the game's particle limit. To find the blocks
 that give off grains, the mod looks at random blocks around the player each tick, as often and as far as the game
-does for its own block effects.
+does for its own block effects. With rain rings alone (no desert, badlands or savanna near), those looks wait until
+water can be in reach: twice a second the mod asks the chunk sections within 48 blocks whether their lists of blocks
+hold water at all.
 
 The dust in the air never touches a block, so nothing is simulated for it. A spawn is written down once: place,
 speed, lifetime, colour and the light at its place. The vertex shader works out where its grains are in each frame.
@@ -148,7 +158,15 @@ Up to 5,400 open and 3,000 sheltered spawns are kept, four and three grains each
 For the roofs, the mod keeps the height of every column within 64 blocks of the camera and hands it to the shader.
 The grains are drawn after the game's main pass, depth-tested against the world, with the game's light map and fog.
 
-Rain rings are game particles too, started from still water the same way and drawn flat on the surface. The game's
+A tick's spawns and height map are written once into a buffer on the graphics card, which the shader reads as a
+buffer of texels (four 32-bit numbers each, the way the game's terrain shader reads its vertices). The buffers are
+three in a ring, the game's own `MappableRingBuffer`, used as the game's cloud renderer uses it for its cloud
+faces: a new tick goes into the next buffer, so a frame still being drawn from the last one is never written to.
+A frame writes only the small block with the camera and the part of the tick that has passed. The haze puffs are
+kept the same way.
+
+Rain rings are game particles too, started from still water the same way and drawn flat on the surface. A ring
+never moves, so it looks up the light at its place once a tick, not for each of its two sides on every frame. The game's
 own rain drops and bubbles get their colour at the moment they are made, by five small mixins on those particle
 classes; a rain drop over water is hidden while rain rings are on.
 

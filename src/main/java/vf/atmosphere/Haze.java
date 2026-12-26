@@ -27,6 +27,8 @@ import java.util.Map;
 final class Haze {
     /** Floats per puff in a packet: place and age, speed and size, colour and biome number, light and shape. */
     static final int RECORD = 16;
+    /** The most puffs of each of the pack's three kinds of particle, and of all together in a packet. */
+    static final int DEEP_LIMIT = 4000, HAZE_LIMIT = 2000, MIST_LIMIT = 3000, LIMIT = DEEP_LIMIT + HAZE_LIMIT + MIST_LIMIT;
     /** Every puff lives this many ticks. */
     static final float LIFE = 120;
     private static final int TRIES = 667;
@@ -96,7 +98,7 @@ final class Haze {
         }
 
         int limit() {
-            return where == Where.MIST ? 3000 : where == Where.HAZE ? 2000 : 4000;
+            return where == Where.MIST ? MIST_LIMIT : where == Where.HAZE ? HAZE_LIMIT : DEEP_LIMIT;
         }
     }
 
@@ -184,8 +186,8 @@ final class Haze {
     }
 
     // As in the pack: Nether and End puffs 4,000 each (only one of the two can be in use), haze 2,000, mist 3,000.
-    private final Ring deep = new Ring(4000), haze = new Ring(2000), mist = new Ring(3000);
-    private final float[] out = new float[(4000 + 2000 + 3000) * RECORD];
+    private final Ring deep = new Ring(DEEP_LIMIT), haze = new Ring(HAZE_LIMIT), mist = new Ring(MIST_LIMIT);
+    private final float[] out = new float[LIMIT * RECORD];
     private final RandomSource random = RandomSource.create();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();

@@ -210,6 +210,9 @@ public final class Atmosphere implements ClientModInitializer {
             stop();
             haze.reset();
             hazing = false;
+            // The buffers that keep a tick's dust and haze on the graphics card are made again when needed.
+            DustRenderer.close();
+            HazeRenderer.closeBuffers();
             // Never two storms at once: where the resource pack draws the dust with Polytone, this mod leaves it alone.
             packDraws = level != null && FabricLoader.getInstance().isModLoaded("polytone")
                 && client.getResourceManager().getResource(PACK_DUST).isPresent();
