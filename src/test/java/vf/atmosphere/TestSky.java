@@ -95,6 +95,23 @@ public final class TestSky {
         assert state.strength > 0.003f && state.strength <= 1f : state.strength;
         float[] angles = state.ringAngles();
         assert angles.length == 3 && angles[0] < angles[1] && angles[1] < angles[2];
+        // Dusk and dawn since 26 December 2026: the red ring and the orange side start 500 ticks earlier at sunset
+        // and end 500 ticks later at sunrise, and the red ring's top rises to 45 degrees.
+        assert ring.violet.top == 45f : ring.violet.top;
+        assert ring.violet.at(11500f) == 0f && ring.violet.at(11750f) == 0.5f && ring.violet.at(12000f) == 1f;
+        assert ring.violet.at(13000f) == 1f && ring.violet.at(13500f) == 0f;
+        assert ring.violet.at(22000f) == 0f && ring.violet.at(22500f) == 1f && ring.violet.at(23500f) == 1f;
+        assert ring.violet.at(23750f) == 0.5f && ring.violet.at(23999f) < 0.001f && ring.violet.at(0f) == 0f;
+        assert ring.twilight.at(11300f) == 0f && ring.twilight.at(11550f) == 0.5f && ring.twilight.at(11800f) == 1f;
+        assert ring.twilight.at(13300f) == 0f && ring.twilight.at(23100f) == 0f && ring.twilight.at(23600f) == 1f;
+        assert ring.twilight.at(600f) == 1f && ring.twilight.at(850f) == 0.5f && ring.twilight.at(1100f) == 0f;
+        HazeState dusk = new HazeState();
+        dusk.ring(ring.look("minecraft:plains"), 1f, 0.6f, 0.8f, 1f, 10f, ring.violet.color, 1f, ring.violet.top, 0f, 0f);
+        assert dusk.ringAngles()[2] == 45f : dusk.ringAngles()[2];
+        HazeState desert = new HazeState();
+        desert.ring(ring.look("minecraft:desert"), 1f, 0.6f, 0.8f, 1f, 10f, ring.violet.color, 1f, ring.violet.top, 0f, 0f);
+        assert desert.ringAngles()[2] == 45f : desert.ringAngles()[2];
+        assert angles[2] < 12f : "plains by day without the tint stays low: " + angles[2];
         ringMesh();
         ringPipeline(args);
 

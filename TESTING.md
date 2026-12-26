@@ -182,6 +182,55 @@ draws its sky dome with a triangle list too, in one call, but builds the mesh of
 buffer on the graphics card on every frame. The ring keeps its four small meshes, so there was nothing further to
 take over from it.
 
+### Ring at dusk and dawn, the End flash, and the pack compared again (26 December 2026)
+
+Two changes asked for after test build 8, and a second comparison of the whole mod with the Atmosphere resource
+pack as it is in its repository (c296641, the revision the mod's numbers were taken from; it has not changed since).
+
+**Haze ring at dusk and dawn.** Only numbers in `resourcepacks/sky_and_fog/assets/sky-fade/haze.json`: the violet
+tint's top 30 to 45 degrees, its windows 12000-13500 to 11500-13500 and 22000-23500 to 22000-24000, the twilight
+colour's windows 11800-13300 to 11300-13300 and 23100-600 to 23100-1100. The soft ends of a window are a quarter
+of its length, so they are now 500 ticks long where they were 375. `TestSky` checks the windows at their ends and
+middles and that the top reaches 45 degrees in plains and in the desert. The fog's own red tint (12000 to 13500
+and 22000 to 23500 in `sky.json`) is unchanged, so the ring now turns before the fog at sunset and stays after it
+at sunrise.
+
+**The End flash behind the veil.** `SkyRendererMixin` has three more hooks, each checked against the 26.4.1 class
+by `TestEndVeil` (one bind of per-draw values in `renderEndSky`, after the pipeline is chosen; one call of
+`renderEndFlash` in `render`, after `renderEndSky`). The direction of the flash is the middle of the game's flash
+picture: for eight pairs of angles `TestEndVeil` gets the same vector from the game's own `PoseStack` turns.
+`tools/end_flash_test.py` draws the shader in software OpenGL (llvmpipe), 23 of 23: a zero vector gives the very
+picture without a flash; a flash only adds light; under 1% of the pixels reach white; the most light is within 30
+degrees of the flash and at most 8 of 255 levels are added 70 degrees away; half the strength gives a quarter of
+the light (0.26 measured). `tools/compare_end_veil.py`, which draws with a zero vector, still finds 0 differing
+channels against the pack's shader.
+
+**The comparison with the pack**
+
+| Part | How it was compared | Result |
+| --- | --- | --- |
+| Sky, fog, star and cloud colours | `tools/make_sky_table.py` run again on the pack | `sky.json` and `sky_expected.json` come out byte for byte as they are in the mod (90 formulas, three tables); `TestSky` gets the pack's 1,500 values |
+| Cloud shaders | `tools/make_cloud_shaders.py` run again on the pack | the eight files come out byte for byte as they are in the mod |
+| End Veil | the pack's five shader files against the ones `compare_end_veil.py` draws with; then the pictures | the files are identical; 0 of 1,572,864 channels differ at 128 pixels a face, 0 of 25,165,824 at 512 and 0 of 100,663,296 at 1024, for both star forms. (A first form of the flash code, which added the flash's zero inside the sum, changed 3 channels by one level at 512; the sum is now written as it was and the light added only where there is a flash.) |
+| Haze: chance, rate, cap, share kept, size, colour, number, kind, start height, the Nether's roof rule, limits, lifetime | new `tools/compare_haze_table.py`, which reads the pack's emitters and particle files for 26.4.1 and the table in `Haze.java` | 11 hazes, 126 values, 0 different |
+| Sandstorm, grains, tumbleweeds, rain rings, rain drops, bubbles | every number in the pack's files for 26.4.1 looked for in the mod's code | all found but four, which the mod writes in another form, each read by hand: `4.5 * q` and `5.5 * q` are `(i - 0.5) * step`; `r.rand(0.68, 0.84)` is `0.68 + 0.16 * random`; the ring's height `0.405` above the middle of the block is `+ 0.905` |
+| Files taken over as they are (textures, sounds, particle files, the rain look, the bubbles, the settings for Atmospherics) | byte comparison with the pack's file of the same name | 33 identical; the eight rain ring pictures equal the eight frames of the pack's sheet; `dust.png` equals the pack's `grain.png` |
+| Texts | the 578 texts whose key the pack also has, in 17 languages | 561 identical; the 17 others are the End Veil description, which names no Minecraft versions in the mod |
+| Haze ring settings | `haze.json` against the pack's | identical until this change; now different in the five numbers above, on purpose |
+
+What this comparison is not: the sandstorm's and the rain's formulas were not worked out again from the pack's
+expressions (their numbers were only looked for; `TestDust` and the two shader tests cover them as before), the
+mod's dust and haze shaders are its own and were not compared pixel by pixel with the pack's Polytone-based ones,
+and nothing here ran in the game.
+
+**Where the mod differs from the pack on purpose or still lacks something**
+
+- The haze ring at dusk and dawn (above) and the End flash behind the veil: asked for on 26 December.
+- The pack's band of fog colour at the horizon (its sky shader) is not in the mod.
+- The number and size of the stars are the game's, not the pack's.
+- End Veil's star tables are tiled 32 by 32 where the pack's are 64 by 64; the picture is the same.
+- The pack's cloud blur exists only for Minecraft 26.1.2 and 26.2 and is not in the mod.
+
 ## RTX 5090, Minecraft 26.4.1
 
 Ran the client with Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Sodium 0.9.4 and AsyncParticles 26.4.2.0 on Windows, NVIDIA driver 621.47. An isolated test client created a fresh flat world for each run. No Iris, Polytone, custom shader pack or full modpack was loaded. The offline test profile logged expected account and Realms errors.

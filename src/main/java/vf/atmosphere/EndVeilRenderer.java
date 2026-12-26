@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
@@ -23,6 +24,9 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import java.io.Reader;
 import java.lang.reflect.Method;
 import java.util.Objects;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 /**
  * End Veil uses its own pipeline only for the vanilla End sky draw. The game still owns the cube,
@@ -47,6 +51,14 @@ public final class EndVeilRenderer {
     private static GpuTextureView starView;
     /** Set while the End sky draw in progress uses the pipeline that reads the picture. Render thread only. */
     private static boolean drawingWithStarTexture;
+    /** Set while the End sky draw in progress uses one of End Veil's pipelines. Render thread only. */
+    private static boolean drawingVeil;
+    /** The End flash of the sky being drawn: its strength (0 for none) and the game's two angles in degrees. */
+    private static float flashIntensity, flashXAngle, flashYAngle;
+    /** Set once this sky's End Veil draw has been given the flash; the game's flash picture is then left out. */
+    private static boolean flashInVeil;
+    /** Set when handing the flash to the shader failed; the game then draws its picture, until a resource reload. */
+    private static boolean flashFailed;
 
     private EndVeilRenderer() {}
 
@@ -54,6 +66,7 @@ public final class EndVeilRenderer {
     static void reload(ResourceManager resources) {
         enabled = resources.getResource(ENABLED).isPresent();
         failed = false;
+        flashFailed = false;
         drawingWithStarTexture = false;
         closeStarTexture();
         if (!enabled) return;
@@ -127,15 +140,75 @@ public final class EndVeilRenderer {
     /** Called only by SkyRenderer.renderEndSky. Don't replace another mod's alternative shader. */
     public static RenderPipeline select(RenderPipeline vanilla) {
         drawingWithStarTexture = false;
+        drawingVeil = false;
         if (!enabled || failed || Iris.active()) return vanilla;
         // The original draw calls bindDefaultUniforms, including Globals (GameTime).
         if (RenderSystem.getGlobalSettingsUniform() == null) return vanilla;
         if (!compatible(vanilla)) return vanilla;
-        if (Atmosphere.settings().endVeilStarTables) return pipeline();
+        if (Atmosphere.settings().endVeilStarTables) {
+            drawingVeil = true;
+            return pipeline();
+        }
         // Without the picture the game's own sky is drawn, not the tables: the picture is there to avoid them.
         if (starView == null) return vanilla;
         drawingWithStarTexture = true;
+        drawingVeil = true;
         return starTexturePipeline();
+    }
+
+    /**
+     * Called at the start of every sky the game draws, with that sky's End flash (strength 0 where there is
+     * none, as in every sky but the End's).
+     */
+    public static void sky(float intensity, float xAngle, float yAngle) {
+        drawingVeil = false;
+        flashInVeil = false;
+        flashIntensity = intensity;
+        flashXAngle = xAngle;
+        flashYAngle = yAngle;
+    }
+
+    /**
+     * The per-draw values for the End sky draw. While End Veil draws and there is a flash, the game's values with
+     * one addition: the model offset, which the End sky draw does not use, carries the flash to End Veil's shader
+     * (its direction, as long as the flash is strong). Otherwise the game's own values, untouched.
+     * Called by the hook on that bind in SkyRenderer.renderEndSky, after {@link #select}.
+     */
+    public static GpuBufferSlice transforms(GpuBufferSlice game) {
+        // As small a flash as the game itself still draws (SkyRenderer.render).
+        if (!drawingVeil || flashFailed || !(flashIntensity > 1.0e-5f) || !Atmosphere.settings().endFlashInVeil) return game;
+        Vector3f flash = flashDirection(flashXAngle, flashYAngle).mul(Math.min(1f, flashIntensity));
+        // What the game wrote for this draw (DynamicGpuData.writeTransform(Matrix4f)), plus the offset.
+        GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(),
+            new Vector4f(1f, 1f, 1f, 1f), flash, new Matrix4f());
+        flashInVeil = true;
+        return slice;
+    }
+
+    /** The game draws its own flash picture from now on, until a resource reload. */
+    public static void flashFailed(Throwable cause) {
+        flashInVeil = false;
+        if (!flashFailed) {
+            flashFailed = true;
+            Atmosphere.LOG.warn("End Veil could not take the End flash; the game draws its own flash until resource reload", cause);
+        }
+    }
+
+    /** True when this sky's End Veil draw shows the flash itself, so the game's flash picture is to be left out. */
+    public static boolean flashInVeil() {
+        return flashInVeil;
+    }
+
+    /**
+     * Where the game draws its flash picture, as a direction in the End sky's own space: the middle of the
+     * picture after SkyRenderer.renderEndFlash's two turns (about y by 180 - yAngle, then about x by
+     * -90 - xAngle) of a picture that lies 100 up.
+     */
+    static Vector3f flashDirection(float xAngle, float yAngle) {
+        return new Matrix4f()
+            .rotateY((float) Math.toRadians(180f - yAngle))
+            .rotateX((float) Math.toRadians(-90f - xAngle))
+            .transformDirection(new Vector3f(0f, 1f, 0f));
     }
 
     /**
@@ -173,6 +246,7 @@ public final class EndVeilRenderer {
     /** Suppress further attempts until a resource reload, rather than repeatedly failing the End sky draw. */
     public static void compilationFailed(Throwable cause) {
         drawingWithStarTexture = false;
+        drawingVeil = false;
         if (!failed) {
             failed = true;
             Atmosphere.LOG.warn("End Veil pipeline could not be compiled; using the original End sky until resource reload", cause);

@@ -64,6 +64,7 @@ public final class TestEndVeil {
         assert texture.getShaderDefines().values().isEmpty();
         System.out.println("End Veil star picture pipeline differs only by its define");
         hook();
+        flash();
         stars();
 
         Path resources = Path.of("src/main/resources");
@@ -77,6 +78,71 @@ public final class TestEndVeil {
                 assert compile(texture, resources, zeroToOne).contains("Sampler0");
             }
         }
+    }
+
+    /**
+     * The End flash: its direction is the middle of the game's flash picture, worked out the way the game places
+     * that picture; and the three places in the game's class the hooks rely on are there once each, in the order
+     * they are relied on.
+     */
+    private static void flash() throws Exception {
+        float[][] angles = {{0f, 0f}, {-60f, 0f}, {10f, 0f}, {-25f, 90f}, {-25f, -90f}, {-40f, 137f}, {5f, -180f}, {-13.5f, 61.25f}};
+        for (float[] angle : angles) {
+            // SkyRenderer.renderEndFlash and applyCelestialBodyTransform, read in the 26.4.1 jar.
+            com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
+            pose.rotateDegrees(com.mojang.math.Axis.YP, 180f - angle[1]);
+            pose.rotateDegrees(com.mojang.math.Axis.XP, -90f - angle[0]);
+            org.joml.Vector3f middle = new org.joml.Matrix4f(pose.last().pose()).translate(0f, 100f, 0f).scale(60f, 1f, 60f)
+                .transformPosition(new org.joml.Vector3f(0f, 0f, 0f)).normalize();
+            org.joml.Vector3f direction = EndVeilRenderer.flashDirection(angle[0], angle[1]);
+            assert Math.abs(direction.length() - 1f) < 1e-5f;
+            assert direction.distance(middle) < 1e-5f : angle[0] + " " + angle[1] + ": " + direction + " " + middle;
+            // The same as a formula: up by -xAngle, and yAngle 0 is towards +z.
+            double x = Math.toRadians(angle[0]), y = Math.toRadians(angle[1]);
+            assert direction.distance((float) (-Math.cos(x) * Math.sin(y)), (float) -Math.sin(x), (float) (Math.cos(x) * Math.cos(y))) < 1e-5f;
+        }
+        // The game's flashes lie between 10 degrees below and 60 degrees above the horizon (EndFlashState).
+        assert Math.abs(EndVeilRenderer.flashDirection(-60f, 0f).y - Math.sin(Math.toRadians(60))) < 1e-5;
+        assert Math.abs(EndVeilRenderer.flashDirection(10f, 0f).y + Math.sin(Math.toRadians(10))) < 1e-5;
+
+        List<String> endSky = new ArrayList<>(), render = new ArrayList<>();
+        try (var in = TestEndVeil.class.getClassLoader().getResourceAsStream(
+                "net/minecraft/client/renderer/SkyRenderer.class")) {
+            assert in != null;
+            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
+                                                           String signature, String[] exceptions) {
+                    List<String> calls;
+                    if (name.equals("renderEndSky") && descriptor.equals("(Lcom/mojang/renderpearl/api/commands/RenderPass;)V")) calls = endSky;
+                    else if (name.equals("render") && descriptor.equals("(Lnet/minecraft/client/renderer/state/level/SkyRenderState;"
+                        + "Lcom/mojang/renderpearl/api/commands/RenderPass;Lorg/joml/Vector4f;)V")) calls = render;
+                    else return null;
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override public void visitMethodInsn(int opcode, String owner, String name,
+                                                              String descriptor, boolean itf) {
+                            calls.add(owner + "." + name + descriptor);
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }
+        String values = "com/mojang/renderpearl/api/commands/RenderPass.setUniform(Ljava/lang/String;"
+            + "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;)V";
+        String pipeline = "com/mojang/blaze3d/systems/RenderSystem.getCompiledPipeline(Lcom/mojang/blaze3d/pipeline/RenderPipeline;"
+            + "Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout$Subpass;)Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;";
+        String written = "net/minecraft/client/renderer/DynamicGpuData.writeTransform(Lorg/joml/Matrix4f;)"
+            + "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;";
+        assert Collections.frequency(endSky, values) == 1 : "per-draw value binds in renderEndSky: " + Collections.frequency(endSky, values);
+        // The pipeline is chosen before the values are bound, and the game wrote them from the model view alone.
+        assert endSky.indexOf(pipeline) >= 0 && endSky.indexOf(pipeline) < endSky.indexOf(values);
+        assert Collections.frequency(endSky, written) == 1 && endSky.indexOf(written) < endSky.indexOf(values);
+        String sky = "net/minecraft/client/renderer/SkyRenderer.renderEndSky(Lcom/mojang/renderpearl/api/commands/RenderPass;)V";
+        String picture = "net/minecraft/client/renderer/SkyRenderer.renderEndFlash(Lcom/mojang/renderpearl/api/commands/RenderPass;"
+            + "Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V";
+        assert Collections.frequency(render, sky) == 1 && Collections.frequency(render, picture) == 1;
+        assert render.indexOf(sky) < render.indexOf(picture) : "the End sky is drawn before the flash picture";
+        System.out.println("End flash: direction equals the middle of the game's picture for " + angles.length
+            + " pairs of angles; one bind of per-draw values in the End sky draw and one flash picture call, in that order");
     }
 
     /** Check precisely one targeted pipeline call in the actual game class, not just a matching method name. */

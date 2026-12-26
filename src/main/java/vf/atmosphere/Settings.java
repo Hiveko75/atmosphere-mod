@@ -34,6 +34,12 @@ final class Settings {
      * picture; the old way is kept to compare the two and as a way out.
      */
     boolean residentBuffers = true;
+    /**
+     * The End flash while End Veil draws the End sky: true, it lights the veil from behind (the shader does it and
+     * the game's flash picture is left out); false, the game draws its picture on top of the veil, as before
+     * (end_flash=game in the file).
+     */
+    boolean endFlashInVeil = true;
 
     /** Looked up on first use, so that making a Settings object needs no running game. */
     private Path file() {
@@ -69,6 +75,7 @@ final class Settings {
         floatingDust = amount(p, "floating_dust", floatingDust);
         endVeilStarTables = "tables".equalsIgnoreCase(p.getProperty("end_veil_stars", endVeilStarTables ? "tables" : "texture").trim());
         residentBuffers = !"frame".equalsIgnoreCase(p.getProperty("gpu_upload", residentBuffers ? "tick" : "frame").trim());
+        endFlashInVeil = !"game".equalsIgnoreCase(p.getProperty("end_flash", endFlashInVeil ? "veil" : "game").trim());
     }
 
     /** Anything but "false" is on, as with the other switches. */
@@ -105,11 +112,12 @@ final class Settings {
         p.setProperty("floating_dust", Integer.toString(Math.round(floatingDust * 100)));
         p.setProperty("end_veil_stars", endVeilStarTables ? "tables" : "texture");
         p.setProperty("gpu_upload", residentBuffers ? "tick" : "frame");
+        p.setProperty("end_flash", endFlashInVeil ? "veil" : "game");
         Path file = file();
         try {
             Files.createDirectories(file.getParent());
             try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                p.store(out, "Atmosphere. sandstorm, rain_rings, nether_haze, end_haze, overworld_haze, soft_clouds, cloud_light, haze_ring, black_rain and sun_in_rain: true or false. The three amounts: 0 to 100 (percent). end_veil_stars: texture or tables. gpu_upload: tick or frame.");
+                p.store(out, "Atmosphere. sandstorm, rain_rings, nether_haze, end_haze, overworld_haze, soft_clouds, cloud_light, haze_ring, black_rain and sun_in_rain: true or false. The three amounts: 0 to 100 (percent). end_veil_stars: texture or tables. gpu_upload: tick or frame. end_flash: veil or game.");
             }
         } catch (IOException e) {
             Atmosphere.LOG.warn("Could not write {}", file, e);

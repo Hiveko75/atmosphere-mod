@@ -3,6 +3,8 @@ package vf.atmosphere.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
@@ -52,6 +54,49 @@ abstract class SkyRendererMixin {
         GpuTextureView stars = EndVeilRenderer.starPicture();
         if (stars != null) original.call(pass, name, stars, EndVeilRenderer.starSampler());
         else original.call(pass, name, texture, sampler);
+    }
+
+    /**
+     * The End flash, part one: every sky starts by telling End Veil about its flash (none outside the End).
+     */
+    @Inject(method = "render", at = @At("HEAD"))
+    private void vfAtmosphere$endFlash(SkyRenderState state, RenderPass pass, Vector4f fogColor, CallbackInfo info) {
+        if (state.skybox == DimensionType.Skybox.END) {
+            EndVeilRenderer.sky(state.endFlashIntensity, state.endFlashXAngle, state.endFlashYAngle);
+        } else {
+            EndVeilRenderer.sky(0f, 0f, 0f);
+        }
+    }
+
+    /**
+     * Part two: the per-draw values of the End sky draw (the only values bound this way in renderEndSky). While
+     * End Veil draws and there is a flash, they carry the flash to its shader; otherwise they are the game's.
+     */
+    @WrapOperation(method = "renderEndSky", at = @At(value = "INVOKE",
+        target = "Lcom/mojang/renderpearl/api/commands/RenderPass;setUniform(Ljava/lang/String;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;)V"))
+    private void vfAtmosphere$endFlashValues(RenderPass pass, String name, GpuBufferSlice values, Operation<Void> original) {
+        GpuBufferSlice chosen = values;
+        if ("DynamicTransforms".equals(name)) {
+            try {
+                chosen = EndVeilRenderer.transforms(values);
+            } catch (RuntimeException | LinkageError e) {
+                EndVeilRenderer.flashFailed(e);
+                chosen = values;
+            }
+        }
+        original.call(pass, name, chosen);
+    }
+
+    /**
+     * Part three: the game's flash picture, which it draws on top of the End sky, is left out while End Veil
+     * shows the flash as light behind the veil. The flash's light on the world and its sound are untouched.
+     */
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/renderer/SkyRenderer;renderEndFlash(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V"))
+    private void vfAtmosphere$endFlashPicture(SkyRenderer renderer, RenderPass pass, PoseStack pose, float intensity,
+                                              float xAngle, float yAngle, Operation<Void> original) {
+        if (EndVeilRenderer.flashInVeil()) return;
+        original.call(renderer, pass, pose, intensity, xAngle, yAngle);
     }
 
     /**

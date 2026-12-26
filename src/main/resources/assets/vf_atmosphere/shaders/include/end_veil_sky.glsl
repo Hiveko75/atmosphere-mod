@@ -162,11 +162,42 @@ vec3 evStars(vec3 r, float pixel, float time) {
     return result;
 }
 
-vec3 end_veil_sky(vec3 direction, float time) {
+// The End flash as light from behind the veil. flash points at the flash and is as long as the flash is
+// strong (0 to 1); no flash, a zero vector, adds exactly nothing. The game draws the flash as a picture on top
+// of the sky, which adds its colour times the strength squared; this adds the same amount of light, but lets
+// the veil decide where it shows:
+//   - the flash itself, with the falloff of the game's picture, held back where the veil is thick;
+//   - the veil around it, over a wider area, brightened in its own colours and tinted by the flash.
+// Where veil and light together would pass white, the light is held back smoothly, so nothing burns out.
+// Stars are added afterwards, so they stay in front. Colours are on the veil's scale of 0 to 255.
+const vec3 EV_FLASH_COLOR = vec3(123.0,91.0,147.0);   // the middle of the game's end_flash.png
+const vec3 EV_EMPTY_SKY = vec3(12.0,6.0,26.0);        // evVeil where there is no veil at all
+vec3 evFlash(vec3 ray, vec3 veil, vec3 flash) {
+    float strength = dot(flash,flash);
+    if (strength <= 0.0) return vec3(0.0);
+    float chord = 2.0-2.0*dot(ray,flash*inversesqrt(strength));   // squared distance on the unit sphere
+    float core = exp(-chord/0.0635);
+    float halo = exp(-chord/0.36);
+    vec3 lit = max(veil-EV_EMPTY_SKY,0.0);
+    float thick = clamp(dot(lit,vec3(1.0/3.0))/70.0,0.0,1.0);
+    vec3 light = strength*(core*(1.0-0.75*thick)*EV_FLASH_COLOR + halo*(1.6*lit + 0.35*thick*EV_FLASH_COLOR));
+    // Never past white: the light keeps its colour and takes a growing share of the room the veil leaves.
+    float most = max(light.r,max(light.g,light.b));
+    float room = 255.0-max(veil.r,max(veil.g,veil.b));
+    if (most <= 0.0 || room <= 0.0) return vec3(0.0);
+    return light*(room*(1.0-exp(-most/room))/most);
+}
+
+vec3 end_veil_sky(vec3 direction, float time, vec3 flash) {
     vec3 ray = normalize(direction);
     float pixel = max(length(dFdx(ray)),length(dFdy(ray)));
     float phase = fract(time);
     float jitter = 0.45*evHash(ivec3(ray*8107.0));
-    return clamp((evVeil(ray,phase)+evStars(ray,pixel,phase)+jitter)/255.0,0.0,1.0);
+    vec3 veil = evVeil(ray,phase);
+    // The sum as it was before there was a flash, and the flash's light only added where there is a flash:
+    // without one, every pixel is to the last bit what the resource pack's shader gives.
+    vec3 sky = veil+evStars(ray,pixel,phase)+jitter;
+    if (dot(flash,flash) > 0.0) sky += evFlash(ray,veil,flash);
+    return clamp(sky/255.0,0.0,1.0);
 }
 #endif

@@ -36,7 +36,7 @@ See the [project roadmap](ROADMAP.md) for what comes next.
   drops, more of them the harder it rains.
 - **Rain look.** Slimmer, lighter rain streaks, and rain drops in a colour per biome (greenish in swamps).
 - **Water-coloured bubbles.** Bubbles take the water colour of the biome they are in.
-- **End Veil.** An End sky with drifting nebulae and twinkling stars. It is rendered natively, with its own shader pipeline, including when Essential is installed. Iris shader packs take priority.
+- **End Veil.** An End sky with drifting nebulae and twinkling stars. It is rendered natively, with its own shader pipeline, including when Essential is installed. Iris shader packs take priority. The End's flashes light the veil from behind: the nebulae around a flash brighten in their own colours, the flash itself shows through where the veil is thin, and the stars stay in front. The game's own flash picture, which it draws on top of the sky, is left out while End Veil is on; the flash's light on the world and its sound are the game's.
 
 - **Nether haze.** Coloured puffs in the air of the five Nether biomes, each in its own colour and strength.
 - **End haze.** Pink puffs two and a half blocks above end stone.
@@ -51,7 +51,10 @@ See the [project roadmap](ROADMAP.md) for what comes next.
   and over time as it does with its own values. Left to the mod Atmospherics while that is installed.
 - **Haze ring.** A soft band of colour around the horizon, per biome, with a violet tint at dusk and dawn and the
   twilight colour on the sun's side. It came from Presentation Tweaks (its sky fade) on 25 December 2026. Left to
-  Atmospherics while that is installed.
+  Atmospherics while that is installed. At dusk and dawn the ring is higher and lasts longer than in the resource
+  pack: its top rises to 45 degrees (the pack: 30), the violet tint runs from 11500 to 13500 and from 22000 to
+  24000 ticks of the day (the pack: 12000 to 13500 and 22000 to 23500), and the twilight colour from 11300 to
+  13300 and from 23100 to 1100 (the pack: 11800 to 13300 and 23100 to 600). The fog's own colours are the pack's.
 - **Sun and moon in the rain.** In rain the sun and the moon stay faintly visible; in a thunderstorm they go out.
 - **Black rain.** In the pale garden the rain and its splashes are dark grey, almost black. These two came from
   Presentation Tweaks as well and work beside Atmospherics.
@@ -88,6 +91,7 @@ The storm is on after installing. The settings screen opens from Mod Menu's Conf
 | End Veil | on, off | resource pack inside the mod |
 | End Veil's stars | texture, tables | `end_veil_stars` in the file, not on the settings screen |
 | Dust and haze on the graphics card | tick, frame | `gpu_upload` in the file, not on the settings screen |
+| The End flash with End Veil | veil, game | `end_flash` in the file, not on the settings screen |
 | Settings for Atmospherics | on, off | resource pack inside the mod, off at first |
 
 Rain look, bubbles and Atmospherics settings are carried as resource packs of their own. End Veil keeps the same
@@ -169,6 +173,11 @@ Rain rings are game particles too, started from still water the same way and dra
 never moves, so it looks up the light at its place once a tick, not for each of its two sides on every frame. The game's
 own rain drops and bubbles get their colour at the moment they are made, by five small mixins on those particle
 classes; a rain drop over water is hidden while rain rings are on.
+
+The End flash reaches End Veil's shader in a value the End sky draw has but does not use (the model offset of its
+per-draw values): the direction of the flash, as long as the flash is strong. Without a flash that value is zero,
+as the game leaves it, and the sky is exactly the one without this feature. With `end_flash=game` the game draws
+its flash picture on top of the veil, as it did before.
 
 The haze ring is four small meshes on a cylinder around the camera, made once; the band heights are set with the
 transform. Each band is a list of triangles drawn with one call, two calls a frame and four while the twilight tint
