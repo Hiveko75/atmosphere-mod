@@ -230,6 +230,10 @@ and nothing here ran in the game.
 - The number and size of the stars are the game's, not the pack's.
 - End Veil's star tables are tiled 32 by 32 where the pack's are 64 by 64; the picture is the same.
 - End Veil's pillars of light are the mod's own since 26 December (next section).
+- A haze puff is the haze of the biome it stands in; the pack's keeps the colour of the block it started from, up
+  to 30 blocks back along the flight. Asked for on 26 December after blue puffs in the Nether's red biomes
+  (`Haze.placed`, checked in `TestHaze`). A puff whose place has no haze, or a haze of another family, is not
+  started.
 - The pack's cloud blur exists only for Minecraft 26.1.2 and 26.2 and is not in the mod.
 
 ### End Veil's beams: soft curtains of light (26 December 2026)

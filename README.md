@@ -38,7 +38,9 @@ See the [project roadmap](ROADMAP.md) for what comes next.
 - **Water-coloured bubbles.** Bubbles take the water colour of the biome they are in.
 - **End Veil.** An End sky with drifting nebulae and twinkling stars. It is rendered natively, with its own shader pipeline, including when Essential is installed. Iris shader packs take priority. Where the resource pack has thin, low pillars of light that stay in place, the mod has soft curtains of light around the horizon: irregular columns that drift slowly, pass each other and slowly change their width and height, and end at most 30 degrees above and below the horizon. Their look follows the End beams of the shader pack Complementary Unbound; the code is the mod's own. The End's flashes light the veil from behind: the nebulae around a flash brighten in their own colours, the flash itself shows through where the veil is thin, and the stars stay in front. The game's own flash picture, which it draws on top of the sky, is left out while End Veil is on; the flash's light on the world and its sound are the game's.
 
-- **Nether haze.** Coloured puffs in the air of the five Nether biomes, each in its own colour and strength.
+- **Nether haze.** Coloured puffs in the air of the five Nether biomes, each in its own colour and strength. A
+  puff has the colour of the biome it stands in, so flying from one biome into the next brings none of the old
+  colour along (in the resource pack a puff keeps the colour of the place it was started from).
 - **End haze.** Pink puffs two and a half blocks above end stone.
 - **Overworld haze.** A light haze a few blocks above the ground in swamps, sulfur caves and ice caves, and a low
   mist on the ground in the pale garden and in mangrove swamps.

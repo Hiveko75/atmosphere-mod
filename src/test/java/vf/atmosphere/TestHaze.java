@@ -94,6 +94,16 @@ public final class TestHaze {
         near(Haze.Kind.SWAMP.rate(4096, 0, 70), 0.04, "swamp, cap");
         near(Haze.Kind.ICE_CAVES.rate(100, 0, 0), 0.002 + 0.00003 * 100, "ice caves 10 blocks away");
         near(Haze.Kind.SULFUR_CAVES.rate(4096, 1.0, 0), 0.1, "sulfur caves in fast flight");
+        // A puff is the haze of the biome it stands in, when that is of the same family as the one it started from.
+        assert Haze.placed(Haze.Kind.WARPED_FOREST, Haze.Kind.CRIMSON_FOREST) == Haze.Kind.CRIMSON_FOREST;
+        assert Haze.placed(Haze.Kind.SOUL_SAND_VALLEY, Haze.Kind.NETHER_WASTES) == Haze.Kind.NETHER_WASTES;
+        assert Haze.placed(Haze.Kind.NETHER_WASTES, Haze.Kind.NETHER_WASTES) == Haze.Kind.NETHER_WASTES;
+        assert Haze.placed(Haze.Kind.SWAMP, Haze.Kind.ICE_CAVES) == Haze.Kind.ICE_CAVES;
+        assert Haze.placed(Haze.Kind.PALE_GARDEN, Haze.Kind.MANGROVE_SWAMP) == Haze.Kind.MANGROVE_SWAMP;
+        assert Haze.placed(Haze.Kind.THE_END, Haze.Kind.THE_END) == Haze.Kind.THE_END;
+        assert Haze.placed(Haze.Kind.SWAMP, null) == null : "no haze in a biome without haze";
+        assert Haze.placed(Haze.Kind.SWAMP, Haze.Kind.MANGROVE_SWAMP) == null : "a light haze does not become a mist";
+        assert Haze.placed(Haze.Kind.NETHER_WASTES, Haze.Kind.THE_END) == null;
         for (Haze.Kind kind : Haze.Kind.values()) {
             assert kind.number == kind.ordinal();
             assert kind.rate(1e9, 100, 0) <= kind.chance + 1e-12;

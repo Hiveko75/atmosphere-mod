@@ -280,9 +280,25 @@ final class Haze {
         double y = pos.getY() + 0.5 + kind.lift() + rise * Math.min(between(10, 25), ahead);
         double z = pos.getZ() + mz * Math.min(between(10, 25), ahead);
         probe.set((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        // The puff is the haze of the biome it stands in, not of the one it was started from: flying from the
+        // warped forest into the crimson forest, no blue puff is put into the red. (The pack keeps the colour of
+        // the block it started from.) Where the chunk has not arrived, the biome is not known and the puff stays.
+        if (level.hasChunk(probe.getX() >> 4, probe.getZ() >> 4)) {
+            kind = placed(kind, kind(level.getBiome(probe)));
+            if (kind == null) return;
+        }
         int light = level.isOutsideBuildHeight(probe) ? LightCoordsUtil.pack(0, 15) : LightCoordsUtil.getLightCoords(level, probe);
         Ring ring = kind.where == Where.MIST ? mist : kind.where == Where.HAZE ? haze : deep;
         ring.add(tick, x, y, z, drift(), kind.where == Where.MIST ? 0 : 0.001, drift(), kind, light);
+    }
+
+    /**
+     * The haze a puff is, by the biome it was started from and the biome at its own place: the haze of its place
+     * when that is of the same family (another Nether biome; another of the Overworld's light hazes; another of
+     * its mists). No puff where its place has no haze or one of another family, which starts its own.
+     */
+    static Kind placed(Kind started, Kind there) {
+        return there != null && there.where == started.where ? there : null;
     }
 
     /** The blocks around a looked-at block that its kind of haze asks for. */
