@@ -232,27 +232,36 @@ and nothing here ran in the game.
 - End Veil's pillars of light are the mod's own since 26 December (next section).
 - The pack's cloud blur exists only for Minecraft 26.1.2 and 26.2 and is not in the mod.
 
-### End Veil's pillars: wide, soft, drifting (26 December 2026)
+### End Veil's beams: soft curtains of light (26 December 2026)
 
-Asked for with a screenshot of the End sky: "wide and soft and drift slowly, changing with and height slowly". The
-pack's 21 pillars are thin (about half a degree), low (fading about 7 degrees above the horizon), fixed in place,
-and only pulse. The mod's 21 are 4 to 6 degrees wide at rest with a faint glow four times as wide, reach 7 to 30
-degrees above and below the horizon (where they have faded to a twentieth) (first 20 to 40 and more; shortened the same day: "the maximum lenght could be
-about 30 degrees up and 30 down"), are a third as bright, start spread evenly around the sky, drift once around it in 24,000 ticks (every
-second one the other way) with a small sway, and swell and shrink by a third in width and in height on rhythms of
-four to ten minutes. The pack's table of pillars still gives each its character. Only `evPillars` in
-`end_veil_sky.glsl` changed; the pack's pillars are kept behind the define `END_VEIL_PACK_PILLARS`.
+Asked for in three steps the same morning. First, with a screenshot of the End sky: "wide and soft and drift
+slowly, changing with and height slowly" (written as 21 wide pillars, test build 9). Then "they are too long, the
+maximum lenght could be about 30 degrees up and 30 down". Then, the screenshot being from the shader pack
+Complementary Unbound: "A version but should look closer to unbound", A being a picture on the sky shaped by noise.
+
+How that pack does it, read in its r5.10.1 (`shaders/lib/atmospherics/volumetricLight/enderBeams.glsl`): its beams
+are volumes of light in the world, found by walking along each pixel's view ray; noise over the world's ground plan
+says where columns stand, stronger noise stands taller, and the noise slides slowly. Its licence (Complementary
+License Agreement 1.8) reserves all rights outside its grants, so none of its code or textures is in the mod; only
+the idea was taken, for a picture on the sky.
+
+The mod's beams now (`evCurtain` and `evPillars` in `end_veil_sky.glsl`): three curtains of light over each other,
+a broad, a middle and a fine one. For each, the shader's own smooth noise around the horizon says where light
+stands and how strong; a column is as long as its light is strong, the strongest of the broad curtain ending 30
+degrees above and below the horizon; a second, finer noise draws soft shafts into it. Each curtain turns around the
+sky (one turn in 24,000 ticks, the middle one the other way, the fine one two turns) while its noise changes on a
+rhythm of 6 minutes 40 seconds. The pack's pillars are kept behind the define `END_VEIL_PACK_PILLARS`.
 
 | Check | Result |
 | --- | --- |
-| `tools/compare_end_veil.py`, which now draws the native shader with `END_VEIL_PACK_PILLARS` | everything but the new pillars is still the pack's picture: 0 differing channels at 128 and at 512 pixels a face, both star forms |
-| New `tools/end_pillars_test.py` (software OpenGL, the whole horizon) | 7 of 7: the sky closes when the 24,000 ticks start over (1 level at most); no step where the angle around the sky jumps, at five times; the low sky differs by 8 levels on average between the start and a quarter of the way |
-| `tools/end_flash_test.py` with the new pillars | 23 of 23 |
+| `tools/compare_end_veil.py`, which draws the native shader with `END_VEIL_PACK_PILLARS` | everything but the beams is still the pack's picture: 0 differing channels at 128 and at 512 pixels a face, both star forms |
+| `tools/end_pillars_test.py` (software OpenGL, the whole horizon) | 7 of 7: the sky closes when the 24,000 ticks start over; no step where the angle around the sky jumps, at five times; the low sky differs between the start and a quarter of the way |
+| `tools/end_flash_test.py` with the new beams | 23 of 23 |
 | `TestEndVeil --shaders` | the game's shader compiler accepts the shader in both depth modes |
 
-**Not checked:** the look in the game (two software-rendered previews were looked at and one sent), and the cost on
-a graphics card: a pixel now works through about 8 of the 21 pillars where it was 1 or 2 (estimate from the
-widths, not measured).
+**Not checked:** the look in the game (software-rendered previews were looked at and sent), how close it is to that
+shader pack in motion, and the cost on a graphics card: below 30 degrees a pixel now works out nine more noise
+values (three curtains of two octaves and one for the shafts); above, nothing.
 
 ## RTX 5090, Minecraft 26.4.1
 

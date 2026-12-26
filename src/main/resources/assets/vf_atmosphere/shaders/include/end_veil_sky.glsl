@@ -84,36 +84,37 @@ float evPillars(float az, float height, float time) {
     return light;
 }
 #else
-// The mod's pillars (26 December 2026): as many as the pack has (21), but wide, soft and tall, and slowly on the
-// move. A pillar is 4 to 6 degrees wide at rest (the pack's: half a degree) with a faint glow four times as wide
-// around it, reaches 7 to 30 degrees above and below the horizon (the pack's: 7), and is a third as bright, with
-// no hard core. The pack's table only gives each pillar its character (how wide, how high, how bright among the
-// others); the pillars start spread evenly around the sky. Each drifts once around the sky in 24,000 ticks, every second one the other way,
-// and sways a little on the way; its width and its height swell and shrink by a third, each on its own slow
-// rhythm (four to ten minutes). Every rhythm is a whole number of turns in 24,000 ticks, so the sky closes without
-// a jump when the clock starts over.
-float evTurn(float time, float turns, float seed) {
-    return sin(EV_TAU * (fract(time*turns) + seed));
+// The mod's beams (26 December 2026): no single pillars any more, but soft curtains of light around the horizon,
+// after the look of the End beams of the shader pack Complementary Unbound (none of its code is here; that pack
+// builds its beams as volumes in the world, this is a picture on the sky). Smooth noise around the horizon says
+// where light stands and how strong; stronger light also stands taller. Three such curtains lie over each other,
+// a broad one, a middle one and a fine one, each turning slowly around the sky at its own pace (the broad and the
+// fine one way, the middle one the other) while its noise slowly changes, so the columns drift past each other,
+// widen, narrow, grow and sink. The strongest light of the broad curtain ends 30 degrees above and below the
+// horizon (sine 0.5), weaker light and the finer curtains sooner. Every motion is a whole number of turns in 24,000 ticks, so the sky closes without a jump when the
+// clock starts over.
+//   around: the direction along the ground (length 1); y: the sine of the height above the horizon;
+//   scale: how fine the curtain is; reach: where its strongest light ends (sine); turns: its turns in 24,000 ticks.
+float evCurtain(vec2 around, float y, float time, float scale, float reach, float turns, float seed) {
+    float turn = EV_TAU*fract(time*turns);
+    vec2 dir = vec2(cos(turn)*around.x - sin(turn)*around.y, sin(turn)*around.x + cos(turn)*around.y);
+    float change = EV_TAU*(fract(time*3.0) + seed);
+    vec3 p = vec3(dir.x*scale, 37.0*seed + 0.7*sin(change), dir.y*scale);
+    float strength = smoothstep(-0.12, 0.48, evFractal(p, 2));
+    strength *= strength;
+    // A column is as long as its light is strong: the strongest ends at reach above and below the horizon.
+    float end = reach*(0.4 + 0.6*strength);
+    float fall = 1.0 - smoothstep(0.15*end, end, abs(y + 0.025));
+    // Soft shafts up and down inside the light, so that it reads as columns and not as a smooth band.
+    float shafts = 0.82 + 0.36*evNoise(vec3(dir.x*scale*2.2, 0.8*y + 11.0*seed + 0.5*cos(change), dir.y*scale*2.2));
+    return strength * shafts * fall*fall;
 }
 float evPillars(float az, float height, float time) {
-    float light = 0.0;
-    for (int i=0; i<EV_BEAMS.length(); ++i) {
-        vec4 beam = EV_BEAMS[i];
-        float n = float(i);
-        float seed = fract(n*0.618034);
-        float way = mod(n,2.0) < 0.5 ? 1.0 : -1.0;
-        float middle = EV_TAU*seed + way*EV_TAU*time + 0.18*evTurn(time, 3.0+mod(n,3.0), seed);
-        // The shortest way round from the pillar to this direction, so that it can cross the seam of the angle.
-        float a = mod(az - middle + 0.5*EV_TAU, EV_TAU) - 0.5*EV_TAU;
-        if (abs(a) > 1.2) continue;
-        float pulse = evWave(time, 43.0+mod(n*17.0,47.0), seed);
-        float w = (0.06 + 3.0*beam.y) * (1.0 + 0.33*evTurn(time, 2.0+mod(n*5.0,4.0), seed+0.37));
-        // At its longest a pillar has faded to a twentieth 30 degrees above and below the horizon (0.29 * 1.73 = 0.5).
-        float h = min(0.29, (0.09 + 0.7*beam.z) * (1.0 + 0.33*evTurn(time, 2.0+mod(n*7.0,5.0), seed+0.71)));
-        float halo = evBell(a/w) + 0.32*evBell(0.25*a/w);
-        light += 0.3 * (0.4+0.6*beam.w) * (1.0+0.12*pulse) * halo * evBell((height+0.025)/h);
-    }
-    return light;
+    if (abs(height + 0.025) >= 0.5) return 0.0;
+    vec2 around = vec2(sin(az), cos(az));
+    return 0.60*evCurtain(around, height, time, 3.0, 0.50, 1.0, 0.13)
+         + 0.50*evCurtain(around, height, time, 4.5, 0.42, -1.0, 0.51)
+         + 0.30*evCurtain(around, height, time, 6.5, 0.32, 2.0, 0.87);
 }
 #endif
 
