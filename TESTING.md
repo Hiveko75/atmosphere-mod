@@ -229,7 +229,29 @@ and nothing here ran in the game.
 - The pack's band of fog colour at the horizon (its sky shader) is not in the mod.
 - The number and size of the stars are the game's, not the pack's.
 - End Veil's star tables are tiled 32 by 32 where the pack's are 64 by 64; the picture is the same.
+- End Veil's pillars of light are the mod's own since 26 December (next section).
 - The pack's cloud blur exists only for Minecraft 26.1.2 and 26.2 and is not in the mod.
+
+### End Veil's pillars: wide, soft, drifting (26 December 2026)
+
+Asked for with a screenshot of the End sky: "wide and soft and drift slowly, changing with and height slowly". The
+pack's 21 pillars are thin (about half a degree), low (fading about 7 degrees above the horizon), fixed in place,
+and only pulse. The mod's 21 are 4 to 6 degrees wide at rest with a faint glow four times as wide, reach 20 to 40
+degrees up, are a third as bright, start spread evenly around the sky, drift once around it in 24,000 ticks (every
+second one the other way) with a small sway, and swell and shrink by a third in width and in height on rhythms of
+four to ten minutes. The pack's table of pillars still gives each its character. Only `evPillars` in
+`end_veil_sky.glsl` changed; the pack's pillars are kept behind the define `END_VEIL_PACK_PILLARS`.
+
+| Check | Result |
+| --- | --- |
+| `tools/compare_end_veil.py`, which now draws the native shader with `END_VEIL_PACK_PILLARS` | everything but the new pillars is still the pack's picture: 0 differing channels at 128 and at 512 pixels a face, both star forms |
+| New `tools/end_pillars_test.py` (software OpenGL, the whole horizon) | 7 of 7: the sky closes when the 24,000 ticks start over (1 level at most); no step where the angle around the sky jumps, at five times; the low sky differs by 8 levels on average between the start and a quarter of the way |
+| `tools/end_flash_test.py` with the new pillars | 23 of 23 |
+| `TestEndVeil --shaders` | the game's shader compiler accepts the shader in both depth modes |
+
+**Not checked:** the look in the game (two software-rendered previews were looked at and one sent), and the cost on
+a graphics card: a pixel now works through about 8 of the 21 pillars where it was 1 or 2 (estimate from the
+widths, not measured).
 
 ## RTX 5090, Minecraft 26.4.1
 

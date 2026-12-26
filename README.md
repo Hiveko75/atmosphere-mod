@@ -36,7 +36,7 @@ See the [project roadmap](ROADMAP.md) for what comes next.
   drops, more of them the harder it rains.
 - **Rain look.** Slimmer, lighter rain streaks, and rain drops in a colour per biome (greenish in swamps).
 - **Water-coloured bubbles.** Bubbles take the water colour of the biome they are in.
-- **End Veil.** An End sky with drifting nebulae and twinkling stars. It is rendered natively, with its own shader pipeline, including when Essential is installed. Iris shader packs take priority. The End's flashes light the veil from behind: the nebulae around a flash brighten in their own colours, the flash itself shows through where the veil is thin, and the stars stay in front. The game's own flash picture, which it draws on top of the sky, is left out while End Veil is on; the flash's light on the world and its sound are the game's.
+- **End Veil.** An End sky with drifting nebulae and twinkling stars. It is rendered natively, with its own shader pipeline, including when Essential is installed. Iris shader packs take priority. Its pillars of light are wide, soft columns that drift slowly around the sky and slowly change their width and height (the resource pack's are thin, low lines that stay in place). The End's flashes light the veil from behind: the nebulae around a flash brighten in their own colours, the flash itself shows through where the veil is thin, and the stars stay in front. The game's own flash picture, which it draws on top of the sky, is left out while End Veil is on; the flash's light on the world and its sound are the game's.
 
 - **Nether haze.** Coloured puffs in the air of the five Nether biomes, each in its own colour and strength.
 - **End haze.** Pink puffs two and a half blocks above end stone.

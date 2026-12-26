@@ -66,6 +66,9 @@ float evWave(float time, float turns, float seed) {
     float angle = EV_TAU * seed;
     return sin(EV_TAU * fract(time*turns) + angle) - sin(angle);
 }
+#ifdef END_VEIL_PACK_PILLARS
+// The resource pack's pillars: thin, low, fixed in place, pulsing a little. Kept for tools/compare_end_veil.py,
+// which compares everything else of this sky with the pack's shader pixel by pixel.
 float evPillars(float az, float height, float time) {
     if (abs(height) >= 0.58) return 0.0;
     float light = 0.0;
@@ -80,6 +83,38 @@ float evPillars(float az, float height, float time) {
     }
     return light;
 }
+#else
+// The mod's pillars (26 December 2026): as many as the pack has (21), but wide, soft and tall, and slowly on the
+// move. A pillar is 4 to 6 degrees wide at rest (the pack's: half a degree) with a faint glow four times as wide
+// around it, reaches 20 to 40 degrees up (the pack's: 7), and is a third as bright, with no hard core. The pack's
+// table only gives each pillar its character (how wide, how high, how bright among the others); the pillars start
+// spread evenly around the sky. Each drifts once around the sky in 24,000 ticks, every second one the other way,
+// and sways a little on the way; its width and its height swell and shrink by a third, each on its own slow
+// rhythm (four to ten minutes). Every rhythm is a whole number of turns in 24,000 ticks, so the sky closes without
+// a jump when the clock starts over.
+float evTurn(float time, float turns, float seed) {
+    return sin(EV_TAU * (fract(time*turns) + seed));
+}
+float evPillars(float az, float height, float time) {
+    float light = 0.0;
+    for (int i=0; i<EV_BEAMS.length(); ++i) {
+        vec4 beam = EV_BEAMS[i];
+        float n = float(i);
+        float seed = fract(n*0.618034);
+        float way = mod(n,2.0) < 0.5 ? 1.0 : -1.0;
+        float middle = EV_TAU*seed + way*EV_TAU*time + 0.18*evTurn(time, 3.0+mod(n,3.0), seed);
+        // The shortest way round from the pillar to this direction, so that it can cross the seam of the angle.
+        float a = mod(az - middle + 0.5*EV_TAU, EV_TAU) - 0.5*EV_TAU;
+        if (abs(a) > 1.2) continue;
+        float pulse = evWave(time, 43.0+mod(n*17.0,47.0), seed);
+        float w = (0.06 + 3.0*beam.y) * (1.0 + 0.33*evTurn(time, 2.0+mod(n*5.0,4.0), seed+0.37));
+        float h = min(0.75, (0.25 + 2.0*beam.z) * (1.0 + 0.33*evTurn(time, 2.0+mod(n*7.0,5.0), seed+0.71)));
+        float halo = evBell(a/w) + 0.32*evBell(0.25*a/w);
+        light += 0.3 * (0.4+0.6*beam.w) * (1.0+0.12*pulse) * halo * evBell((height+0.025)/h);
+    }
+    return light;
+}
+#endif
 
 vec3 evVeil(vec3 r, float time) {
     float y = r.y;
