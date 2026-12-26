@@ -236,8 +236,9 @@ and nothing here ran in the game.
 
 Asked for with a screenshot of the End sky: "wide and soft and drift slowly, changing with and height slowly". The
 pack's 21 pillars are thin (about half a degree), low (fading about 7 degrees above the horizon), fixed in place,
-and only pulse. The mod's 21 are 4 to 6 degrees wide at rest with a faint glow four times as wide, reach 20 to 40
-degrees up, are a third as bright, start spread evenly around the sky, drift once around it in 24,000 ticks (every
+and only pulse. The mod's 21 are 4 to 6 degrees wide at rest with a faint glow four times as wide, reach 7 to 30
+degrees above and below the horizon (where they have faded to a twentieth) (first 20 to 40 and more; shortened the same day: "the maximum lenght could be
+about 30 degrees up and 30 down"), are a third as bright, start spread evenly around the sky, drift once around it in 24,000 ticks (every
 second one the other way) with a small sway, and swell and shrink by a third in width and in height on rhythms of
 four to ten minutes. The pack's table of pillars still gives each its character. Only `evPillars` in
 `end_veil_sky.glsl` changed; the pack's pillars are kept behind the define `END_VEIL_PACK_PILLARS`.

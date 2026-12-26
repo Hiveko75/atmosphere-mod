@@ -86,9 +86,9 @@ float evPillars(float az, float height, float time) {
 #else
 // The mod's pillars (26 December 2026): as many as the pack has (21), but wide, soft and tall, and slowly on the
 // move. A pillar is 4 to 6 degrees wide at rest (the pack's: half a degree) with a faint glow four times as wide
-// around it, reaches 20 to 40 degrees up (the pack's: 7), and is a third as bright, with no hard core. The pack's
-// table only gives each pillar its character (how wide, how high, how bright among the others); the pillars start
-// spread evenly around the sky. Each drifts once around the sky in 24,000 ticks, every second one the other way,
+// around it, reaches 7 to 30 degrees above and below the horizon (the pack's: 7), and is a third as bright, with
+// no hard core. The pack's table only gives each pillar its character (how wide, how high, how bright among the
+// others); the pillars start spread evenly around the sky. Each drifts once around the sky in 24,000 ticks, every second one the other way,
 // and sways a little on the way; its width and its height swell and shrink by a third, each on its own slow
 // rhythm (four to ten minutes). Every rhythm is a whole number of turns in 24,000 ticks, so the sky closes without
 // a jump when the clock starts over.
@@ -108,7 +108,8 @@ float evPillars(float az, float height, float time) {
         if (abs(a) > 1.2) continue;
         float pulse = evWave(time, 43.0+mod(n*17.0,47.0), seed);
         float w = (0.06 + 3.0*beam.y) * (1.0 + 0.33*evTurn(time, 2.0+mod(n*5.0,4.0), seed+0.37));
-        float h = min(0.75, (0.25 + 2.0*beam.z) * (1.0 + 0.33*evTurn(time, 2.0+mod(n*7.0,5.0), seed+0.71)));
+        // At its longest a pillar has faded to a twentieth 30 degrees above and below the horizon (0.29 * 1.73 = 0.5).
+        float h = min(0.29, (0.09 + 0.7*beam.z) * (1.0 + 0.33*evTurn(time, 2.0+mod(n*7.0,5.0), seed+0.71)));
         float halo = evBell(a/w) + 0.32*evBell(0.25*a/w);
         light += 0.3 * (0.4+0.6*beam.w) * (1.0+0.12*pulse) * halo * evBell((height+0.025)/h);
     }
