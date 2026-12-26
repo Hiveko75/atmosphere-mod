@@ -170,6 +170,10 @@ never moves, so it looks up the light at its place once a tick, not for each of 
 own rain drops and bubbles get their colour at the moment they are made, by five small mixins on those particle
 classes; a rain drop over water is hidden while rain rings are on.
 
+The haze ring is four small meshes on a cylinder around the camera, made once; the band heights are set with the
+transform. Each band is a list of triangles drawn with one call, two calls a frame and four while the twilight tint
+is on, through a pipeline that is the game's sunrise pipeline with triangles in place of a fan.
+
 Nothing hooks the game's particle engine. There are no calls into AsyncParticles and no worker threads. The world
 is only read on the client tick and by the particles themselves; the drawing only sees finished, unchangeable
 packets.

@@ -141,6 +141,47 @@ All five test programs pass with assertions on.
 
 # Sandstorm prototype 0.1.0 (first prototype)
 
+### The haze ring in four draw calls (26 December 2026)
+
+Measured by Codex on the MacBook Air M5 (Vulkan through MoltenVK 1.4.2, test build 7, the same camera at
+281 147 -139, time frozen at 23500, 32 chunks, 1470 x 924, Iris shaders off, 30 seconds each after loading):
+
+| Run | ms a frame | fps |
+| --- | ---: | ---: |
+| Without the mod | 7.44 | 134 |
+| The mod with its defaults | 19.17 | 52 |
+| `haze_ring=false` (two runs) | 6.94 and 6.62 | 144 and 151 |
+| `soft_clouds=false`, `cloud_light=false`, `overworld_haze=false`, `gpu_upload=frame` | 20.71 to 21.01 | 47.6 to 48.3 |
+
+The runs differed in temperature and clock speeds, so the ring-off runs must not be read as faster than the game
+without the mod. The ring alone cost about 12.5 ms a frame.
+
+The cause, read in the source: every one of a band's 48 pieces was a triangle fan with a draw call of its own
+(`pass.draw(4, 1, i * 4, 0)`) through the game's sunrise pipeline, 96 calls a frame and 192 while the twilight tint
+is on. Why that is so dear on a Mac is Codex's hypothesis and not proven: Metal has no triangle fans and MoltenVK
+converts each fan draw separately. No Metal capture was made, and nothing was measured on Windows.
+
+The change: the ring has a pipeline of its own, `vf_atmosphere:pipeline/haze_ring`, which is the game's sunrise
+pipeline with a list of triangles in place of a fan, and each band is one mesh of 288 vertices drawn with one call:
+2 calls a frame, 4 with the twilight tint. The meshes are still made once.
+
+| Check | Result |
+| --- | --- |
+| `TestSky` | the triangle list names, for all 48 pieces, the two triangles Vulkan's fan over the same four corners gives, in the same order; all triangles of a band turn the same way and both bands the same way as each other; the corners lie on the cylinder with the eased opacity |
+| `TestSky`, the pipeline | shaders, defines, bind groups, vertex format, blend, depth, culling and polygon mode equal those of the game's `RenderPipelines.sky` SUNRISE_SUNSET pipeline; only the primitive and the name differ |
+| `TestSky --shaders` | the game's shader compiler accepts the pipeline in both depth modes |
+| The vertex bytes, compared once with the old mesh code of 4ed562b | all 18,432 bytes of the four bands equal the old fans' vertices, taken in the triangle list's order |
+| All five test programs with `--shaders` and assertions | pass |
+
+**Not checked:** anything on a graphics card or in the game: that the picture is the same, and how many
+milliseconds the change gives back on the Mac. The 12.5 ms is what switching the ring off gave, not a measurement
+of this change.
+
+For comparison, the mod Atmospherics 2.6.9 (its classes read, nothing copied; its licence is all rights reserved)
+draws its sky dome with a triangle list too, in one call, but builds the mesh of 6,912 vertices anew and makes a new
+buffer on the graphics card on every frame. The ring keeps its four small meshes, so there was nothing further to
+take over from it.
+
 ## RTX 5090, Minecraft 26.4.1
 
 Ran the client with Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Sodium 0.9.4 and AsyncParticles 26.4.2.0 on Windows, NVIDIA driver 621.47. An isolated test client created a fresh flat world for each run. No Iris, Polytone, custom shader pack or full modpack was loaded. The offline test profile logged expected account and Realms errors.

@@ -95,6 +95,8 @@ public final class TestSky {
         assert state.strength > 0.003f && state.strength <= 1f : state.strength;
         float[] angles = state.ringAngles();
         assert angles.length == 3 && angles[0] < angles[1] && angles[1] < angles[2];
+        ringMesh();
+        ringPipeline(args);
 
         double[] colour = new double[4];
         Sky.unpack(0x80FF9B00, colour);
@@ -109,5 +111,105 @@ public final class TestSky {
         }
         out[0] = value.getAsDouble();
         return 1;
+    }
+
+    /**
+     * A band of the ring as one list of triangles: the same triangles, in the same order and with the same turning
+     * sense, as the 48 fans of four corners it was drawn with until 26 December 2026.
+     */
+    private static void ringMesh() {
+        assert HazeRing.PIECES == 48 && HazeRing.BAND_VERTICES == 288;
+        int[] list = HazeRing.triangleList();
+        assert list.length == 288;
+        for (int piece = 0; piece < HazeRing.PIECES; piece++) {
+            int first = piece * 4;
+            // Vulkan's triangle fan over the vertices first .. first + 3: triangle i is (i + 1, i + 2, 0).
+            for (int i = 0; i < 2; i++) {
+                int at = piece * 6 + i * 3;
+                assert list[at] == first + i + 1 && list[at + 1] == first + i + 2 && list[at + 2] == first
+                    : "piece " + piece + ", triangle " + i;
+            }
+        }
+        for (boolean up : new boolean[]{true, false}) {
+            for (boolean oneSide : new boolean[]{true, false}) {
+                float[] corners = HazeRing.corners(up, oneSide);
+                assert corners.length == 48 * 4 * 4;
+                double area = 0;
+                for (int piece = 0; piece < HazeRing.PIECES; piece++) {
+                    int at = piece * 16;
+                    // Corners 0 and 1 lie on the piece's inner edge, 2 and 3 on its outer edge, on the unit cylinder.
+                    for (int c = 0; c < 4; c++) {
+                        float x = corners[at + c * 4], y = corners[at + c * 4 + 1], z = corners[at + c * 4 + 2];
+                        float opacity = corners[at + c * 4 + 3];
+                        assert Math.abs(x * x + z * z - 1.0) < 1e-6 && opacity >= 0f && opacity <= 1f;
+                        assert up ? y >= 0f && y <= 1f : y <= 0f && y >= -1f;
+                        if (!oneSide) assert opacity == (float) smooth(Math.abs(y)) : opacity + " at " + y;
+                        else assert opacity <= (float) smooth(Math.abs(y)) && (x > 0f || opacity == 0f);
+                    }
+                    assert corners[at + 1] == corners[at + 5] && corners[at + 9] == corners[at + 13];
+                    assert corners[at] == corners[at + 12] && corners[at + 4] == corners[at + 8];
+                    area += Math.abs(corners[at + 9] - corners[at + 1]);
+                }
+                // 16 pieces around in each of 3 rows that together are 1 high.
+                assert Math.abs(area - 16.0) < 1e-5 : area;
+            }
+        }
+        // Seen from the middle, both bands turn the same way (so both face the camera, or neither).
+        assert turn(HazeRing.corners(true, false)) == turn(HazeRing.corners(false, false));
+        System.out.println("The haze ring's bands: 4 lists of 96 triangles, equal to the 192 fans");
+    }
+
+    private static double smooth(double u) {
+        float f = (float) u;
+        return f * f * (3f - 2f * f);
+    }
+
+    /** The sign of the first triangle's normal along the line from the middle to it; all pieces of a band share it. */
+    private static int turn(float[] corners) {
+        int[] list = HazeRing.triangleList();
+        int sign = 0;
+        for (int t = 0; t < list.length; t += 3) {
+            double[][] p = new double[3][3];
+            for (int k = 0; k < 3; k++) for (int d = 0; d < 3; d++) p[k][d] = corners[list[t + k] * 4 + d];
+            double ux = p[1][0] - p[0][0], uy = p[1][1] - p[0][1], uz = p[1][2] - p[0][2];
+            double vx = p[2][0] - p[0][0], vy = p[2][1] - p[0][1], vz = p[2][2] - p[0][2];
+            double nx = uy * vz - uz * vy, nz = ux * vy - uy * vx;
+            double cx = (p[0][0] + p[1][0] + p[2][0]) / 3, cz = (p[0][2] + p[1][2] + p[2][2]) / 3;
+            int one = (int) Math.signum(nx * cx + nz * cz);
+            assert one != 0 && (sign == 0 || one == sign) : "triangle " + t / 3;
+            sign = one;
+        }
+        return sign;
+    }
+
+    /**
+     * The ring's pipeline is the game's for the sunrise glow in everything but the kind of primitive and the name;
+     * with --shaders the game's shader compiler also has to accept it.
+     */
+    private static void ringPipeline(String[] args) throws Exception {
+        var game = net.minecraft.client.renderer.pipeline.RenderPipelines.sky(
+            new net.minecraft.client.renderer.pipeline.RenderPipelines.SkyParameters(
+                net.minecraft.client.renderer.SkyRenderer.SkyElement.SUNRISE_SUNSET));
+        var ring = HazeRing.pipeline();
+        assert game.getPrimitiveTopology() == com.mojang.renderpearl.api.pipeline.PrimitiveTopology.TRIANGLE_FAN;
+        assert ring.getPrimitiveTopology() == com.mojang.renderpearl.api.pipeline.PrimitiveTopology.TRIANGLES;
+        assert ring.getLocation().toString().equals("vf_atmosphere:pipeline/haze_ring") : ring.getLocation();
+        assert ring.getShaders().equals(game.getShaders()) : ring.getShaders() + " " + game.getShaders();
+        assert ring.getShaderDefines().equals(game.getShaderDefines());
+        assert ring.getBindGroupLayouts().equals(game.getBindGroupLayouts());
+        assert ring.getVertexFormatBindings().equals(game.getVertexFormatBindings());
+        // Compared as text: the game's blend descriptions print their parts but are not equal to their like.
+        assert ring.getColorTargetStates().toString().equals(game.getColorTargetStates().toString())
+            : ring.getColorTargetStates() + " " + game.getColorTargetStates();
+        assert java.util.Objects.equals(ring.getDepthStencilState(), game.getDepthStencilState());
+        assert ring.isCull() == game.isCull() && ring.getPolygonMode() == game.getPolygonMode();
+        assert ring.wantsDepthTexture() == game.wantsDepthTexture() && ring.pushConstantSize() == game.pushConstantSize();
+        if (java.util.Arrays.asList(args).contains("--shaders")) {
+            for (boolean zeroToOne : new boolean[]{false, true}) {
+                TestEndVeil.compile(ring, Path.of("src/main/resources"), zeroToOne,
+                    java.util.Set.of("DynamicTransforms", "Projection"));
+            }
+        }
+        System.out.println("The haze ring's pipeline equals the game's sunrise pipeline but for triangles in place of fans");
     }
 }

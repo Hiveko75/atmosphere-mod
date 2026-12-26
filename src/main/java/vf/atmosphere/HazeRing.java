@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.List;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -12,11 +13,13 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -30,15 +33,24 @@ import org.joml.Vector4f;
  * {@code assets/sky-fade/haze.json} ({@link HazeSettings}); the mod's own "Sky, fog and colours" pack carries one.
  * It came from Presentation Tweaks' sky fade, which drew it until 25 December 2026.
  *
- * <p>The ring is part of the sky picture the game's Improved Fog fades the terrain into. It is drawn with the game's
- * own pipeline for the sunrise glow (coloured triangles, blended, no depth), as small fans on a cylinder around the
- * camera; the band heights are set with the transform, so the meshes are made once. Not drawn while an Iris shader
- * pack is in use (the shader pack draws its own sky), and left to the mod Atmospherics while that is installed.
+ * <p>The ring is part of the sky picture the game's Improved Fog fades the terrain into. It is drawn as the game
+ * draws its sunrise glow (coloured triangles, blended, no depth, the same shaders), on a cylinder around the camera;
+ * the band heights are set with the transform, so the meshes are made once. Not drawn while an Iris shader pack is
+ * in use (the shader pack draws its own sky), and left to the mod Atmospherics while that is installed.
+ *
+ * <p>Each band is one list of triangles and one draw call: two calls a frame, four while the twilight tint is on.
+ * Until 26 December 2026 every piece of a band was a triangle fan with a draw call of its own, through the game's
+ * sunrise pipeline: 96 or 192 calls a frame, which cost about 12 ms a frame on a Mac (Vulkan over Metal, which has
+ * no fans). The triangles, their order and their colours are the same as before.
  */
 public final class HazeRing {
     private static final int SEGMENTS = 16;
     private static final int ROWS = 3;
-    private static final int FANS = SEGMENTS * ROWS;
+    /** The four-cornered pieces of a band, and the corners of one in the order of its two triangles. */
+    static final int PIECES = SEGMENTS * ROWS;
+    /** As a triangle fan over the corners 0 1 2 3 gives them: 1 2 0 and 2 3 0. */
+    static final int[] TRIANGLES = {1, 2, 0, 2, 3, 0};
+    static final int BAND_VERTICES = PIECES * TRIANGLES.length;
     private static final float RADIUS = 50f;
     private static final long BIOME_MS = 250;
     private static final long PACKS_MS = 1000;
@@ -67,6 +79,28 @@ public final class HazeRing {
     private static boolean failed;
 
     private HazeRing() {}
+
+    /** Made on first use, so that the class can be loaded without a running game. */
+    static RenderPipeline pipeline() {
+        return PipelineHolder.INSTANCE;
+    }
+
+    /**
+     * The game's pipeline for the sunrise glow ({@code RenderPipelines.sky}, SUNRISE_SUNSET, read in 26.4.1) with
+     * one difference: a list of triangles in place of a triangle fan, so that a whole band is one draw call.
+     */
+    private static final class PipelineHolder {
+        private static final RenderPipeline INSTANCE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withLocation(Identifier.parse("vf_atmosphere:pipeline/haze_ring"))
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withVertexShader("core/position_color")
+            .withFragmentShader("core/position_color")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .build();
+    }
 
     /** The fog colour, the time, the weather and the biome of this frame. */
     private static void frame(Camera camera, ClientLevel level, Vector4f fogColor) {
@@ -121,19 +155,16 @@ public final class HazeRing {
 
             Matrix4f base = RenderSystem.getModelViewMatrixCopy().scale(RADIUS);
             pass.pushDebugGroup(() -> "Atmosphere haze ring");
-            // 26.4: the sunrise glow's pipeline comes from RenderPipelines.sky, compiled for the pass's subpass
-            pass.setPipeline(RenderSystem.getCompiledPipeline(
-                    RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.SUNRISE_SUNSET)),
-                    pass.activeSubpass()));
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline(), pass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(pass);
             float[] angles = STATE.ringAngles();
             float bottom = tan(angles[0]);
             float middle = tan(angles[1]);
             float top = tan(angles[2]);
             Vector4f color = new Vector4f(STATE.r, STATE.g, STATE.b, STATE.strength);
-            fans(pass, bandUp, FANS, 4,
+            band(pass, bandUp,
                     new Matrix4f(base).translate(0f, bottom, 0f).scale(1f, middle - bottom, 1f), color);
-            fans(pass, bandDown, FANS, 4,
+            band(pass, bandDown,
                     new Matrix4f(base).translate(0f, top, 0f).scale(1f, top - middle, 1f), color);
             // Twilight: the ring turned towards the twilight colour on the side of the sun. The sun is in
             // the east (+x) at sunrise and in the west at sunset; the side bands fade out to both sides.
@@ -148,9 +179,9 @@ public final class HazeRing {
                     Vector4f tint = new Vector4f(((twilight.color >> 16) & 255) / 255f,
                             ((twilight.color >> 8) & 255) / 255f, (twilight.color & 255) / 255f,
                             amount * Math.min(1f, STATE.strength));
-                    fans(pass, sideUp, FANS, 4,
+                    band(pass, sideUp,
                             new Matrix4f(side).translate(0f, bottom, 0f).scale(1f, middle - bottom, 1f), tint);
-                    fans(pass, sideDown, FANS, 4,
+                    band(pass, sideDown,
                             new Matrix4f(side).translate(0f, top, 0f).scale(1f, top - middle, 1f), tint);
                 }
             }
@@ -173,13 +204,12 @@ public final class HazeRing {
         return new float[] {fogR + (STATE.r - fogR) * a, fogG + (STATE.g - fogG) * a, fogB + (STATE.b - fogB) * a};
     }
 
-    private static void fans(RenderPass pass, GpuBuffer buffer, int count, int vertices, Matrix4f transform, Vector4f color) {
+    /** One band, in one draw call. */
+    private static void band(RenderPass pass, GpuBuffer buffer, Matrix4f transform, Vector4f color) {
         GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(transform, color);
         pass.setUniform("DynamicTransforms", slice);
         pass.setVertexBuffer(0, buffer.slice());
-        for (int i = 0; i < count; i++) {
-            pass.draw(vertices, 1, i * vertices, 0);
-        }
+        pass.draw(BAND_VERTICES, 1, 0, 0);
     }
 
     private static float tan(float degrees) {
@@ -199,33 +229,63 @@ public final class HazeRing {
     }
 
     /**
-     * A band on a cylinder of radius 1 as one small fan (a quad) per piece. The corners are ordered so
-     * that each piece faces the camera in the middle, as the game's sunrise fan does.
+     * The corners of a band on a cylinder of radius 1: four per piece, each as x, y, z and opacity. The corners are
+     * ordered so that each piece faces the camera in the middle, as the game's sunrise fan does.
      */
+    static float[] corners(boolean up, boolean oneSide) {
+        float[] corners = new float[PIECES * 4 * 4];
+        int at = 0;
+        for (int row = 0; row < ROWS; row++) {
+            float u0 = row / (float) ROWS;
+            float u1 = (row + 1) / (float) ROWS;
+            float e0 = ease(u0);
+            float e1 = ease(u1);
+            float y0 = up ? u0 : -u0;
+            float y1 = up ? u1 : -u1;
+            for (int i = 0; i < SEGMENTS; i++) {
+                double a = (up ? i : i + 1) * (Math.PI * 2.0 / SEGMENTS);
+                double b = (up ? i + 1 : i) * (Math.PI * 2.0 / SEGMENTS);
+                float ax = (float) Math.cos(a), az = (float) Math.sin(a);
+                float bx = (float) Math.cos(b), bz = (float) Math.sin(b);
+                // One-sided bands: full towards +x (where cos is 1), nothing from the sides on.
+                float wa = oneSide ? Math.max(0f, ax) : 1f;
+                float wb = oneSide ? Math.max(0f, bx) : 1f;
+                at = corner(corners, at, ax, y0, az, e0 * wa);
+                at = corner(corners, at, bx, y0, bz, e0 * wb);
+                at = corner(corners, at, bx, y1, bz, e1 * wb);
+                at = corner(corners, at, ax, y1, az, e1 * wa);
+            }
+        }
+        return corners;
+    }
+
+    private static int corner(float[] corners, int at, float x, float y, float z, float opacity) {
+        corners[at] = x;
+        corners[at + 1] = y;
+        corners[at + 2] = z;
+        corners[at + 3] = opacity;
+        return at + 4;
+    }
+
+    /**
+     * Where in {@link #corners} the vertices of a band's triangle list lie: for every piece its two triangles,
+     * in the order and with the turning sense the fan over its four corners had.
+     */
+    static int[] triangleList() {
+        int[] list = new int[BAND_VERTICES];
+        for (int piece = 0; piece < PIECES; piece++) {
+            for (int k = 0; k < TRIANGLES.length; k++) list[piece * TRIANGLES.length + k] = piece * 4 + TRIANGLES[k];
+        }
+        return list;
+    }
+
     private static GpuBuffer band(boolean up, boolean oneSide) {
-        int vertices = FANS * 4;
-        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(vertices * DefaultVertexFormat.POSITION_COLOR.getVertexSize())) {
-            BufferBuilder builder = new BufferBuilder(bytes, PrimitiveTopology.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-            for (int row = 0; row < ROWS; row++) {
-                float u0 = row / (float) ROWS;
-                float u1 = (row + 1) / (float) ROWS;
-                float e0 = ease(u0);
-                float e1 = ease(u1);
-                float y0 = up ? u0 : -u0;
-                float y1 = up ? u1 : -u1;
-                for (int i = 0; i < SEGMENTS; i++) {
-                    double a = (up ? i : i + 1) * (Math.PI * 2.0 / SEGMENTS);
-                    double b = (up ? i + 1 : i) * (Math.PI * 2.0 / SEGMENTS);
-                    float ax = (float) Math.cos(a), az = (float) Math.sin(a);
-                    float bx = (float) Math.cos(b), bz = (float) Math.sin(b);
-                    // One-sided bands: full towards +x (where cos is 1), nothing from the sides on.
-                    float wa = oneSide ? Math.max(0f, ax) : 1f;
-                    float wb = oneSide ? Math.max(0f, bx) : 1f;
-                    builder.addVertex(ax, y0, az).setColor(ARGB.white(e0 * wa));
-                    builder.addVertex(bx, y0, bz).setColor(ARGB.white(e0 * wb));
-                    builder.addVertex(bx, y1, bz).setColor(ARGB.white(e1 * wb));
-                    builder.addVertex(ax, y1, az).setColor(ARGB.white(e1 * wa));
-                }
+        float[] corners = corners(up, oneSide);
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(BAND_VERTICES * DefaultVertexFormat.POSITION_COLOR.getVertexSize())) {
+            BufferBuilder builder = new BufferBuilder(bytes, PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            for (int corner : triangleList()) {
+                int at = corner * 4;
+                builder.addVertex(corners[at], corners[at + 1], corners[at + 2]).setColor(ARGB.white(corners[at + 3]));
             }
             return upload(builder, (up ? "Atmosphere haze band up" : "Atmosphere haze band down") + (oneSide ? " (one side)" : ""));
         }
