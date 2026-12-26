@@ -12,6 +12,7 @@ public final class TestDust {
         heights();
         stormGrain();
         groundGrain();
+        rainRingLight();
         System.out.println("Dust checks passed");
     }
 
@@ -115,6 +116,36 @@ public final class TestDust {
      * A ground grain: the height of its hop, and what it does after landing. The five heights are the ones worked
      * out from the resource pack's rules on 14 December (rules every second tick, after the game's own step).
      */
+    /** A rain ring looks its light up once a tick, however often it is asked on the frames of that tick. */
+    private static void rainRingLight() {
+        int[] lookups = {0};
+        RainRing ring = new RainRing(null, 0.5, 63.9, 0.5, new net.minecraft.client.renderer.texture.TextureAtlasSprite[RainRing.FRAMES],
+                new float[]{0.5f, 0.6f, 0.7f}) {
+            @Override
+            int lookUpLight(float partial) {
+                return 0xA0 + lookups[0]++;
+            }
+        };
+        // Three frames in the first tick, both sides of the ring each: one lookup.
+        for (int frame = 0; frame < 3; frame++) {
+            assert ring.getLightCoords(frame / 3f) == 0xA0 && ring.getLightCoords(frame / 3f) == 0xA0;
+        }
+        assert lookups[0] == 1 : lookups[0];
+        ring.tick();
+        assert ring.getLightCoords(0f) == 0xA1 && ring.getLightCoords(0.5f) == 0xA1 && lookups[0] == 2 : "a new tick, a new lookup";
+        // A whole life at 120 frames a second: as many lookups as ticks, not 12 a tick.
+        int ticks = 2;
+        while (ring.isAlive()) {
+            for (int frame = 0; frame < 6; frame++) {
+                ring.getLightCoords(frame / 6f);
+                ring.getLightCoords(frame / 6f);
+            }
+            ring.tick();
+            ticks++;
+        }
+        assert lookups[0] == ticks - 1 && ticks >= 9 && ticks <= 15 : lookups[0] + " lookups in " + ticks + " ticks";
+    }
+
     private static void groundGrain() throws Exception {
         Field removed = Particle.class.getDeclaredField("removed");
         removed.setAccessible(true);

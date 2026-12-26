@@ -16,8 +16,11 @@ import java.util.Optional;
  * A ring where a rain drop lands on water: a one-pixel line on a square of 0.38 blocks lying flat on the surface,
  * growing through eight pre-drawn steps over its life. Weaker close to the camera (never below a quarter), fading
  * in over two ticks and out towards the end. An ordinary particle of the game, drawn from both sides.
+ *
+ * <p>A ring never moves, so the light where it lies is looked up once a tick and serves both sides on every frame
+ * of that tick. (The game would look it up for each side on each frame.)
  */
-final class RainRing extends SingleQuadParticle {
+class RainRing extends SingleQuadParticle {
     static final ParticleLimit LIMIT = new ParticleLimit(3000);
     static final int FRAMES = 8;
     private static final Quaternionf UP = new Quaternionf().rotateX((float) -Math.PI / 2);
@@ -25,6 +28,8 @@ final class RainRing extends SingleQuadParticle {
 
     private final TextureAtlasSprite[] frames;
     private final float life;
+    private int light;
+    private int lightAge = -1;
 
     RainRing(ClientLevel level, double x, double y, double z, TextureAtlasSprite[] frames, float[] colour) {
         super(level, x, y, z, frames[0]);
@@ -60,6 +65,21 @@ final class RainRing extends SingleQuadParticle {
         alpha = Math.clamp(near * Math.min(1f, now / 2f) * (1f - done * done), 0f, 1f);
         extractRotatedQuad(state, UP, px, py, pz, partial);
         extractRotatedQuad(state, DOWN, px, py, pz, partial);
+    }
+
+    /** The light at the ring's place, as the game works it out, kept for the rest of the tick. */
+    @Override
+    protected int getLightCoords(float partial) {
+        if (lightAge != age) {
+            light = lookUpLight(partial);
+            lightAge = age;
+        }
+        return light;
+    }
+
+    /** The game's own lookup in the world. Its own method so that a test can count the lookups. */
+    int lookUpLight(float partial) {
+        return super.getLightCoords(partial);
     }
 
     @Override
