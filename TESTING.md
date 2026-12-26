@@ -275,6 +275,28 @@ came in (test build 5). Now `Sky.apply` leaves a fully transparent cloud colour 
 `TestSky`). The fog and sky colours still follow the biome in every dimension, as the game's own biome colours do.
 Whether the resource pack shows the same clouds in such a place is not known (Polytone's code is not read here).
 
+### The End's fog and the time of day (26 December 2026)
+
+Reported from test build 11 at the outer End islands (943 57 -352): the fog is not the pack's purple, and "There
+should be no time of day at the end"; also a big lag on reaching the islands.
+
+What reading gave. The pack's End fog is a fixed colour and two fixed distances (`#2c202b`, -50, 350, in its five
+End biome files), and the mod's table has exactly these for the five End biomes: `TestSky` now works them out at
+six times of day, also in rain, and gets the same every time. The End haze has the pack's colour, size and strength
+formula. So nothing the mod does for an End biome follows the time of day. The only way its fog there can change
+with the time, or be an Overworld colour, is a biome of the Overworld being named at the camera: the game names
+plains for every chunk that has not arrived yet (`ClientChunkCache`'s empty chunk, read in 26.4.1), and a map can
+have painted biomes. The plains row is light blue by day and follows the time.
+
+The change: in a dimension without the Overworld's sky, a biome of the Overworld (one with a sky colour in the
+table) counts for nothing (`Sky.rowIn`), and in every dimension a chunk that has not arrived counts for nothing.
+There the game's own value stays for that share of the blend.
+
+**Not known:** whether this is what he saw. The screenshot was taken standing on loaded ground, where the eight
+blocks around the camera that the game blends over are loaded; if the fog is still off in the next build, the cause
+is elsewhere (the Biome line of F3 at that spot, and whether `/time set` changes the fog there, would tell). The
+lag was not looked into: no log or profile of it here; new chunks being made at the outer islands is a guess.
+
 ## RTX 5090, Minecraft 26.4.1
 
 Ran the client with Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Sodium 0.9.4 and AsyncParticles 26.4.2.0 on Windows, NVIDIA driver 621.47. An isolated test client created a fresh flat world for each run. No Iris, Polytone, custom shader pack or full modpack was loaded. The offline test profile logged expected account and Realms errors.

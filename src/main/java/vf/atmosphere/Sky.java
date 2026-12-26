@@ -17,6 +17,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.attribute.GaussianSampler;
 import net.minecraft.world.attribute.SpatialAttributeInterpolator;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
@@ -378,23 +379,42 @@ public final class Sky {
         sampledBlended = blended;
         sampledAt = place;
         sourceCount = 0;
+        boolean overworldSky = level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         if (!blended) {
             at.set((int) Math.floor(place.x), (int) Math.floor(place.y), (int) Math.floor(place.z));
-            count(table, level.getBiome(at), 1);
+            count(table, level, at, overworldSky, 1);
             return;
         }
         GaussianSampler.sample(place, (x, y, z, weight) -> {
             at.set(QuartPos.toBlock(x), QuartPos.toBlock(y), QuartPos.toBlock(z));
-            count(table, level.getBiome(at), weight);
+            count(table, level, at, overworldSky, weight);
         });
     }
 
-    private static void count(Table table, Holder<Biome> biome, double weight) {
-        Program[] row = known.get(biome.value());
-        if (row == null) {
-            row = biome.unwrapKey().map(key -> table.biomes.get(key.identifier().toString())).orElse(NONE);
-            known.put(biome.value(), row);
+    /**
+     * The row a biome's values are taken from in a dimension: its own, except that a biome of the Overworld (one
+     * with a sky colour) counts for nothing in a dimension without the Overworld's sky. Its colours follow the
+     * time of day, and the End and the Nether have none. Such a biome can lie there because a map's builder
+     * painted it, and the game names plains for every chunk that has not arrived yet.
+     */
+    static Program[] rowIn(Program[] row, boolean overworldSky) {
+        return row == null || (!overworldSky && row[SKY] != null) ? NONE : row;
+    }
+
+    private static void count(Table table, Level level, BlockPos at, boolean overworldSky, double weight) {
+        Program[] row;
+        // A chunk that has not arrived yet has no biome of its own (the game says plains): the game's values stay.
+        if (!level.hasChunk(at.getX() >> 4, at.getZ() >> 4)) {
+            row = NONE;
+        } else {
+            Holder<Biome> biome = level.getBiome(at);
+            row = known.get(biome.value());
+            if (row == null) {
+                row = biome.unwrapKey().map(key -> table.biomes.get(key.identifier().toString())).orElse(NONE);
+                known.put(biome.value(), row);
+            }
+            row = rowIn(row, overworldSky);
         }
         for (int i = 0; i < sourceCount; i++) {
             if (sources[i] == row) {

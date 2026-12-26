@@ -51,6 +51,27 @@ public final class TestSky {
             for (int i = 0; i < Sky.VALUES; i++) assert (biome[i] != null) == (i == Sky.CLOUDS);
         }
 
+        // Outside the Overworld a biome of the Overworld counts for nothing (no time of day in the End and the
+        // Nether); the End's and the Nether's own biomes count everywhere, and so does every biome in the Overworld.
+        Sky.Program[] end = tables.get("sky").biomes.get("minecraft:the_end");
+        assert end[Sky.FOG] != null && end[Sky.SKY] == null && end[Sky.CLOUDS] == null;
+        assert Sky.rowIn(plains, true) == plains && Sky.rowIn(end, true) == end && Sky.rowIn(nether, true) == nether;
+        assert Sky.rowIn(end, false) == end && Sky.rowIn(nether, false) == nether;
+        for (Sky.Program program : Sky.rowIn(plains, false)) assert program == null;
+        for (Sky.Program program : Sky.rowIn(null, true)) assert program == null;
+        for (String name : new String[]{"the_end", "end_highlands", "end_midlands", "end_barrens", "small_end_islands"}) {
+            Sky.Program[] row = tables.get("sky").biomes.get("minecraft:" + name);
+            // The End's fog is the pack's and the same at every time of day and in every weather.
+            for (double time : new double[]{0, 6000, 12000, 13000, 18000, 23000}) {
+                row[Sky.FOG].run(time, time == 13000 ? 1 : 0, v, out);
+                assert Sky.pack(out, 0) == 0x2C202B : name + " at " + time + ": " + Integer.toHexString(Sky.pack(out, 0));
+                row[Sky.FOG_START].run(time, 0, v, out);
+                assert out[0] == -50 : out[0];
+                row[Sky.FOG_END].run(time, 0, v, out);
+                assert out[0] == 350 : out[0];
+            }
+        }
+
         // Plains at noon in clear weather: the pack's day colours and distances, and the rain number 64 in the cloud colour.
         plains[Sky.SKY].run(6000, 0, v, out);
         assert Sky.pack(out, 0) == 0x65ABFC : Integer.toHexString(Sky.pack(out, 0));
