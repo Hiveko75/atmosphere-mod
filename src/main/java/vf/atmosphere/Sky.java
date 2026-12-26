@@ -304,6 +304,7 @@ public final class Sky {
     private static synchronized <T> T apply(Level level, int value, T base, Vec3 place, boolean blended) {
         Table table = active;
         if (table == null || base == null) return base;
+        if (value == CLOUDS && noClouds(base)) return base;
         try {
             look(level, table, place, blended);
             boolean any = false;
@@ -340,6 +341,16 @@ public final class Sky {
             Atmosphere.LOG.error("Working out the sky and fog colours failed. The game's own values are used until the settings change", e);
             return base;
         }
+    }
+
+    /**
+     * True where the game has no clouds: it draws them only while the cloud colour is not fully transparent
+     * (LevelExtractor, read in 26.4.1), and outside the Overworld it is. There the mod leaves the cloud colour
+     * alone, whatever biome lies at the place. Without this, an Overworld biome in the End or the Nether (a map
+     * whose builder painted biomes there) got the mod's cloud colour and with it clouds.
+     */
+    static boolean noClouds(Object base) {
+        return base instanceof Vector4fc colour && ARGB.alpha(ARGB.colorFromVector4f(colour)) == 0;
     }
 
     static void unpack(int argb, double[] out) {

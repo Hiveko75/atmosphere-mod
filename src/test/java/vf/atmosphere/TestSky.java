@@ -112,6 +112,10 @@ public final class TestSky {
         desert.ring(ring.look("minecraft:desert"), 1f, 0.6f, 0.8f, 1f, 10f, ring.violet.color, 1f, ring.violet.top, 0f, 0f);
         assert desert.ringAngles()[2] == 45f : desert.ringAngles()[2];
         assert angles[2] < 12f : "plains by day without the tint stays low: " + angles[2];
+        // No clouds where the game has none: a fully transparent cloud colour is left alone (the End, the Nether).
+        assert Sky.noClouds(new org.joml.Vector4f(1f, 1f, 1f, 0f)) && Sky.noClouds(new org.joml.Vector4f(0f, 0f, 0f, 0f));
+        assert !Sky.noClouds(new org.joml.Vector4f(1f, 1f, 1f, 1f)) && !Sky.noClouds(new org.joml.Vector4f(1f, 1f, 1f, 0.01f));
+        assert !Sky.noClouds(Float.valueOf(0f)) && !Sky.noClouds(new org.joml.Vector3f(0f, 0f, 0f));
         ringMesh();
         ringPipeline(args);
 

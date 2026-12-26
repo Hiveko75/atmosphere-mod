@@ -263,6 +263,18 @@ rhythm of 6 minutes 40 seconds. The pack's pillars are kept behind the define `E
 shader pack in motion, and the cost on a graphics card: below 30 degrees a pixel now works out nine more noise
 values (three curtains of two octaves and one for the shafts); above, nothing.
 
+### Clouds in the End (26 December 2026)
+
+Reported from test build 10 with two screenshots of one End world: clouds at 220 58 -126, none at 132 58 -92.
+The cause, read in the code and the game's data, not seen in the game: the game draws clouds only while the cloud
+colour is not fully transparent (`LevelExtractor`), the colour's default is transparent, and only the dimension
+types `overworld` and `overworld_caves` set one (`#ccffffff`). The mod set its cloud colour by the biome at the
+place, in any dimension, so a place in the End with one of the 58 Overworld biomes of the sky table (a map whose
+builder painted biomes there) got an opaque cloud colour and with it clouds. In the mod since the cloud colours
+came in (test build 5). Now `Sky.apply` leaves a fully transparent cloud colour alone (`Sky.noClouds`, checked in
+`TestSky`). The fog and sky colours still follow the biome in every dimension, as the game's own biome colours do.
+Whether the resource pack shows the same clouds in such a place is not known (Polytone's code is not read here).
+
 ## RTX 5090, Minecraft 26.4.1
 
 Ran the client with Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Sodium 0.9.4 and AsyncParticles 26.4.2.0 on Windows, NVIDIA driver 621.47. An isolated test client created a fresh flat world for each run. No Iris, Polytone, custom shader pack or full modpack was loaded. The offline test profile logged expected account and Realms errors.
