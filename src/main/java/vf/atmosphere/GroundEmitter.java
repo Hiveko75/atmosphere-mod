@@ -17,14 +17,23 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.function.Predicate;
 
 /**
  * Lifts grains off the ground, starts tumbleweeds, plays the wind and draws rain rings on water. Each tick it looks
  * at random blocks around the player, as often and as far as the game does for its own block effects (667 blocks
  * within 16 and 667 within 32 blocks). Sand, red sand, terracotta, coarse dirt and savanna grass under open sky
  * give off dust; still water under open sky gets rings. Client thread only.
+ *
+ * <p>With rain rings alone (no dust biome near) the looks are left out while no water can be in reach: twice a
+ * second the chunk sections around the player are asked whether their block lists hold water at all.
  */
 final class GroundEmitter {
     private static final Identifier SPRITE = Identifier.parse("vf_atmosphere:dust");
@@ -39,6 +48,9 @@ final class GroundEmitter {
     private static final SoundEvent SOFT = SoundEvent.createVariableRangeEvent(SOFT_WIND);
     private static final SoundEvent STRONG = SoundEvent.createVariableRangeEvent(STRONG_WIND);
     private static final int TRIES = 667;
+    /** How far a look can land from the player, and how much further the water check reaches (see waterNear). */
+    private static final int REACH = 32, WATER_MARGIN = 16, WATER_LOOK_TICKS = 10;
+    private static final Predicate<BlockState> IS_WATER = state -> state.is(Blocks.WATER);
 
     private final RandomSource random = RandomSource.create();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -49,10 +61,14 @@ final class GroundEmitter {
     private TextureAtlasSprite bush;
     private final TextureAtlasSprite[] ring = new TextureAtlasSprite[RainRing.FRAMES];
     private int untilLook;
+    private boolean waterNear;
+    private int untilWaterLook;
 
     void reset() {
         near = false;
         untilLook = 0;
+        waterNear = false;
+        untilWaterLook = 0;
     }
 
     /** dust: the sandstorm is on. Rain rings follow their own setting and need no dust biome. */
@@ -65,6 +81,14 @@ final class GroundEmitter {
         dust &= near;
         boolean rings = Water.rainRings() && air.storm() > 0;
         if (!dust && !rings) return;
+        if (!dust) {
+            // Rain rings alone: the looks can only ever find water, so they wait until some is in reach.
+            if (--untilWaterLook <= 0) {
+                untilWaterLook = WATER_LOOK_TICKS;
+                waterNear = waterNear(level, px, py, pz);
+            }
+            if (!waterNear) return;
+        }
         TextureAtlas atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES);
         TextureAtlasSprite sprite = atlas.getSprite(SPRITE);
         for (int i = 0; i < RainRing.FRAMES; i++) ring[i] = atlas.getSprite(RING[i]);
@@ -80,8 +104,8 @@ final class GroundEmitter {
         ParticleStatus amount = client.options.particles().get();
         double x = client.player.getX(), z = client.player.getZ();
         for (int i = 0; i < TRIES; i++) {
-            look(client, level, air, settings, sprite, eye, amount, x, z, px, py, pz, 16, dust, rings);
-            look(client, level, air, settings, sprite, eye, amount, x, z, px, py, pz, 32, dust, rings);
+            look(client, level, air, settings, sprite, eye, amount, x, z, px, py, pz, REACH / 2, dust, rings);
+            look(client, level, air, settings, sprite, eye, amount, x, z, px, py, pz, REACH, dust, rings);
         }
     }
 
@@ -91,6 +115,30 @@ final class GroundEmitter {
             for (int dz = -32; dz <= 32; dz += 16) {
                 pos.set(px + dx, py, pz + dz);
                 if (level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4) && Dust.blowsIn(level.getBiome(pos))) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Can a look find water? True when a chunk section within the looks' reach, or up to 16 blocks beyond it, has
+     * water in its list of blocks (a section with very many kinds of blocks always counts). The 16 blocks cover
+     * the way a player goes until the next check at up to 32 blocks a second.
+     */
+    static boolean waterNear(ClientLevel level, int px, int py, int pz) {
+        int far = REACH + WATER_MARGIN;
+        int lowest = Math.max(py - far, level.getMinY()) >> 4, highest = Math.min(py + far, level.getMaxY()) >> 4;
+        for (int cx = px - far >> 4; cx <= px + far >> 4; cx++) {
+            for (int cz = pz - far >> 4; cz <= pz + far >> 4; cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false);
+                if (chunk == null) continue;
+                LevelChunkSection[] sections = chunk.getSections();
+                for (int sy = lowest; sy <= highest; sy++) {
+                    int index = chunk.getSectionIndexFromSectionY(sy);
+                    if (index < 0 || index >= sections.length) continue;
+                    LevelChunkSection section = sections[index];
+                    if (!section.hasOnlyAir() && section.maybeHas(IS_WATER)) return true;
+                }
             }
         }
         return false;
